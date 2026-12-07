@@ -1,0 +1,40 @@
+id,name,country,role,odiMatches,odiRuns,battingAvg,odiWickets
+1,Virat Kohli,India,Batter,318,15183,59.07,5
+2,Rohit Sharma,India,Batter,296,12150,48.60,9
+3,Shubman Gill,India,Batter,70,3750,62.50,0
+4,Shreyas Iyer,India,Batter,82,3136,45.45,0
+5,KL Rahul,India,Wicketkeeper,104,3570,51.73,0
+6,Hardik Pandya,India,All-rounder,94,1904,34.01,91
+7,Babar Azam,Pakistan,Batter,142,6446,52.41,0
+8,Mohammad Rizwan,Pakistan,Wicketkeeper,85,2570,39.50,0
+9,Imam-ul-Haq,Pakistan,Batter,74,3151,48.47,0
+10,Saud Shakeel,Pakistan,Batter,19,408,27.20,1
+11,Salman Ali Agha,Pakistan,All-rounder,53,1566,42.32,20
+12,Shaheen Shah Afridi,Pakistan,Bowler,82,380,14.07,156
+13,Naseem Shah,Pakistan,Bowler,38,227,18.92,65
+14,Haris Rauf,Pakistan,Bowler,64,120,7.50,114
+15,Axar Patel,India,All-rounder,79,992,23.06,86
+16,Ravindra Jadeja,India,All-rounder,209,2880,32.50,227
+17,Kuldeep Yadav,India,Bowler,125,216,9.39,201
+18,Mohammad Shami,India,Bowler,108,225,7.75,200
+19,Jasprit Bumrah,India,Bowler,91,111,9.25,151
+20,Suryakumar Yadav,India,Batter,37,773,25.76,0
+21,Fakhar Zaman,Pakistan,Batter,92,3861,45.42,1
+22,Sachin Tendulkar,India,Batter,463,18426,44.83,154
+23,MS Dhoni,India,Wicketkeeper,350,10773,50.58,1
+24,Kumar Sangakkara,Sri Lanka,Wicketkeeper,404,14234,41.99,0
+25,Mahela Jayawardene,Sri Lanka,Batter,448,12650,33.38,8
+26,Muttiah Muralitharan,Sri Lanka,Bowler,350,674,6.80,534
+27,Lasith Malinga,Sri Lanka,Bowler,226,567,6.83,338
+28,Steve Smith,Australia,Batter,170,5800,43.28,28
+29,Glenn Maxwell,Australia,All-rounder,149,3990,33.81,77
+30,Mitchell Starc,Australia,Bowler,132,610,11.96,247
+31,Pat Cummins,Australia,Bowler,91,548,14.42,143
+32,Joe Root,England,Batter,202,8101,50.01,32
+33,Ben Stokes,England,All-rounder,114,3463,41.22,74
+34,Jos Buttler,England,Wicketkeeper,204,5678,39.16,0
+35,Kane Williamson,New Zealand,Batter,175,7256,48.69,37
+36,Trent Boult,New Zealand,Bowler,114,172,10.11,211
+37,Wasim Akram,Pakistan,Bowler,356,3717,16.52,502
+38,Brian Lara,West Indies,Batter,299,10405,40.48,4
+39,Rashid Khan,Afghanistan,Bowler,126,1477,18.70,237

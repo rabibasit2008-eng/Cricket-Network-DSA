@@ -1,0 +1,12 @@
+# binaries and build output (never commit these)
+cricket
+a.out
+*.o
+*.exe
+build/
+bench_*
+*.dSYM/
+# editor / OS
+.vscode/
+.idea/
+.DS_Store

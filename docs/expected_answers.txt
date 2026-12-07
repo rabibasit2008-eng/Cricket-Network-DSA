@@ -1,0 +1,29 @@
+Hand-computed expected answers. Write and COMMIT these BEFORE the code they test.
+Verify every figure and match on ESPNcricinfo; record the verification date below.
+
+Verification date: 7 December 2026
+
+== Top 5 by ODI matches (ties: lower id first) ==
+1. id 22: Sachin Tendulkar (463 ODI matches)
+2. id 25: Mahela Jayawardene (448 ODI matches)
+3. id 24: Kumar Sangakkara (404 ODI matches)
+4. id 37: Wasim Akram (356 ODI matches)
+5. id 23: MS Dhoni (350 ODI matches; ties with id 26 Muttiah Muralitharan at 350, lower id 23 wins)
+
+== BFS reachable set from player (id: 7, Babar Azam) ==
+36 players reachable (ids 1 through 36):
+- Hop 0 (start): 7 (Babar Azam)
+- Hop 1 (Match 1, IND vs PAK CT 2025): 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+- Hop 2 (Match 2 Asia Cup 2025 + Match 3 CWC 2011 Final via Virat Kohli): 19, 20, 21, 22, 23, 24, 25, 26, 27
+- Hop 3 (Match 4 CWC 2015 AUS vs SL via Sangakkara/Jayawardene/Malinga): 28, 29, 30
+- Hop 4 (Match 5 CWC 2019 SF AUS vs ENG via Smith/Maxwell/Starc): 31, 32, 33, 34
+- Hop 5 (Match 6 CWC 2019 Final ENG vs NZ via Root/Stokes/Buttler): 35, 36
+
+== Shortest chain: A (id: 7, Babar Azam) to B (id: 35, Kane Williamson) ==
+5 links (6 nodes on path), e.g.:
+7 (Babar Azam) -> 1 (Virat Kohli) -> 27 (Lasith Malinga) -> 30 (Mitchell Starc) -> 34 (Jos Buttler) -> 35 (Kane Williamson)
+(Equally valid 5-link bridges use 24/25 at hop 2, 28/29 at hop 3, 32/33 at hop 4.
+Intermediate 3-link example: 7 -> 1 -> 24/25/27 -> 28 Steve Smith, 3 links / 4 nodes.)
+
+== Unreachable players (share no listed match with anyone) ==
+37 (Wasim Akram), 38 (Brian Lara), 39 (Rashid Khan)

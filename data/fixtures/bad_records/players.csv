@@ -1,0 +1,4 @@
+id,name,country,role,odiMatches,odiRuns,battingAvg,odiWickets
+1,Test Player A,Testland,Batter,10,100,10.0,0
+2,Test Player B,Testland,Bowler,20,50,5.0,30
+1,Duplicate Of A,Testland,Bowler,5,5,1.0,1
