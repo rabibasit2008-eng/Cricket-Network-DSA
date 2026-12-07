@@ -18,16 +18,58 @@ std::string trim(const std::string& s) {
     return s.substr(start, end - start);
 }
 
+std::string toLower(const std::string& s) {
+    std::string r = s;
+    for (std::size_t i = 0; i < r.size(); ++i) {
+        r[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(r[i])));
+    }
+    return r;
+}
+
+// Excel's "CSV UTF-8" puts EF BB BF at the start of the file.
+void stripBom(std::string& line) {
+    if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
+        static_cast<unsigned char>(line[1]) == 0xBB &&
+        static_cast<unsigned char>(line[2]) == 0xBF) {
+        line.erase(0, 3);
+    }
+}
+
+// Splits on commas; a field may be "double quoted" (commas inside are kept,
+// "" is a literal quote). Returns the field count, or -1 if there are more than
+// maxFields fields or a quote is never closed.
 int splitCsv(const std::string& line, std::string* out, int maxFields) {
     int count = 0;
-    std::size_t start = 0;
+    std::string cur;
+    bool inQuotes = false;
     for (std::size_t i = 0; i <= line.size(); ++i) {
-        if (i == line.size() || line[i] == ',') {
+        // At the end of the line a sentinel comma flushes the last field.
+        char c = (i < line.size()) ? line[i] : ',';
+        if (inQuotes) {
+            if (i == line.size()) {
+                return -1;  // unterminated quote
+            }
+            if (c == '"') {
+                if (i + 1 < line.size() && line[i + 1] == '"') {
+                    cur += '"';
+                    ++i;
+                } else {
+                    inQuotes = false;
+                }
+            } else {
+                cur += c;
+            }
+        } else if (c == '"' && trim(cur).empty()) {
+            cur.clear();
+            inQuotes = true;
+        } else if (c == ',') {
             if (count >= maxFields) {
                 return -1;
             }
-            out[count++] = trim(line.substr(start, i - start));
-            start = i + 1;
+            out[count++] = trim(cur);
+            cur.clear();
+        } else {
+            cur += c;
         }
     }
     return count;
@@ -81,6 +123,9 @@ bool loadPlayers(const std::string& path, LinkedList& list, HashTable* hash, Loa
     bool checkedHeader = false;
     while (std::getline(in, line)) {
         ++lineNum;
+        if (lineNum == 1) {
+            stripBom(line);
+        }
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -92,19 +137,21 @@ bool loadPlayers(const std::string& path, LinkedList& list, HashTable* hash, Loa
         int nFields = splitCsv(line, fields, 8);
         if (!checkedHeader) {
             checkedHeader = true;
-            if (nFields >= 1 && fields[0] == "id") {
+            if (nFields >= 1 && toLower(fields[0]) == "id") {
                 continue;
             }
         }
 
         if (nFields != 8) {
+            ++rep.rejectedMalformed;
             std::cerr << "[CSVLoader] Malformed player row at line " << lineNum
-                      << " (expected 8 columns)\n";
+                      << " (expected 8 columns, check quotes/commas)\n";
             continue;
         }
 
         Record r;
         if (!parseIntStrict(fields[0], r.id) || r.id <= 0) {
+            ++rep.rejectedMalformed;
             std::cerr << "[CSVLoader] Invalid player ID at line " << lineNum << "\n";
             continue;
         }
@@ -115,6 +162,7 @@ bool loadPlayers(const std::string& path, LinkedList& list, HashTable* hash, Loa
             !parseIntStrict(fields[5], r.odiRuns) || r.odiRuns < 0 ||
             !parseDoubleStrict(fields[6], r.battingAvg) || r.battingAvg < 0.0 ||
             !parseIntStrict(fields[7], r.odiWickets) || r.odiWickets < 0) {
+            ++rep.rejectedMalformed;
             std::cerr << "[CSVLoader] Invalid numeric field for player ID " << r.id
                       << " at line " << lineNum << "\n";
             continue;
@@ -139,7 +187,8 @@ bool loadPlayers(const std::string& path, LinkedList& list, HashTable* hash, Loa
     return true;
 }
 
-bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadReport& rep) {
+bool loadEdges(const std::string& path, const LinkedList& list, const HashTable* hash,
+               Graph& g, LoadReport& rep) {
     std::ifstream in(path);
     if (!in.is_open()) {
         std::cerr << "[CSVLoader] Error: cannot open edges file: " << path << "\n";
@@ -151,6 +200,9 @@ bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadRe
     bool checkedHeader = false;
     while (std::getline(in, line)) {
         ++lineNum;
+        if (lineNum == 1) {
+            stripBom(line);
+        }
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -158,30 +210,35 @@ bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadRe
             continue;
         }
 
-        std::string fields[2];
-        int nFields = splitCsv(line, fields, 2);
+        std::string fields[3];
+        int nFields = splitCsv(line, fields, 3);
         if (!checkedHeader) {
             checkedHeader = true;
-            if (nFields == 2 && fields[0] == "a" && fields[1] == "b") {
+            // A header row (a,b / source,target / ...) has no numeric ID in it.
+            int ignored = 0;
+            if (nFields >= 2 && !parseIntStrict(fields[0], ignored) &&
+                !parseIntStrict(fields[1], ignored)) {
                 continue;
             }
         }
 
-        if (nFields != 2) {
+        if (nFields != 2 && nFields != 3) {
+            ++rep.rejectedMalformed;
             std::cerr << "[CSVLoader] Malformed edge row at line " << lineNum
-                      << " (expected 2 columns)\n";
+                      << " (expected 2 columns, or 3 with a weight)\n";
             continue;
         }
 
         int idA = 0;
         int idB = 0;
         if (!parseIntStrict(fields[0], idA) || !parseIntStrict(fields[1], idB)) {
+            ++rep.rejectedMalformed;
             std::cerr << "[CSVLoader] Invalid edge ID at line " << lineNum << "\n";
             continue;
         }
 
-        Node* na = list.findById(idA);
-        Node* nb = list.findById(idB);
+        Node* na = (hash != nullptr) ? hash->find(idA) : list.findById(idA);
+        Node* nb = (hash != nullptr) ? hash->find(idB) : list.findById(idB);
         if (na == nullptr || nb == nullptr) {
             ++rep.rejectedUnknownId;
             std::cerr << "[CSVLoader] Rejected edge (" << idA << ", " << idB
@@ -189,7 +246,7 @@ bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadRe
             continue;
         }
 
-        if (idA == idB || na->index == nb->index) {
+        if (idA == idB) {
             ++rep.rejectedSelfLoop;
             std::cerr << "[CSVLoader] Rejected self-loop (" << idA << ", " << idB
                       << ") at line " << lineNum << "\n";
@@ -206,4 +263,8 @@ bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadRe
         ++rep.loaded;
     }
     return true;
+}
+
+bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadReport& rep) {
+    return loadEdges(path, list, nullptr, g, rep);
 }

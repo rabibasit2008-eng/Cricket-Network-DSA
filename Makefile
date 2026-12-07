@@ -1,8 +1,8 @@
 CXX      := g++
-CXXFLAGS := -std=c++17 -Wall -g -fsanitize=address,undefined
+CXXFLAGS := -std=c++17 -Wall -Wextra -g -fsanitize=address,undefined
 LIB      := $(filter-out src/main.cpp,$(wildcard src/*.cpp))
 HDR      := $(wildcard src/*.h)
-TESTS    := test_linkedlist test_hashtable test_graph test_heap test_loader integration_test
+TESTS    := test_linkedlist test_hashtable test_graph test_queue test_heap test_loader integration_test
 
 .PHONY: build test stl-check bench clean
 
@@ -32,4 +32,4 @@ bench:
 	$(CXX) -std=c++17 -O2 -Wall tools/benchmark.cpp src/LinkedList.cpp src/HashTable.cpp -o build/benchmark
 
 clean:
-	rm -rf build cricket
+	rm -rf build cricket tmp_loader_*.csv

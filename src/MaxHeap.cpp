@@ -75,14 +75,25 @@ Node* MaxHeap::extractMax() {
     return top;
 }
 
-int MaxHeap::topK(int k, Node** out) {
-    if (k <= 0 || out == nullptr) {
+int MaxHeap::topK(int k, Node** out) const {
+    if (k <= 0 || out == nullptr || count == 0) {
         return 0;
     }
-    int got = 0;
-    while (got < k && count > 0) {
-        out[got++] = extractMax();
+    // Pop from a scratch copy so this heap keeps all of its elements.
+    Node** tmp = new Node*[count];
+    for (int i = 0; i < count; ++i) {
+        tmp[i] = data[i];
     }
+    int remaining = count;
+    int got = 0;
+    while (got < k && remaining > 0) {
+        out[got++] = tmp[0];
+        tmp[0] = tmp[--remaining];
+        if (remaining > 0) {
+            siftDown(tmp, remaining, 0);
+        }
+    }
+    delete[] tmp;
     return got;
 }
 
