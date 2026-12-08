@@ -14,14 +14,17 @@ class HashTable {
     Bucket** table;
     int tableSize;
     int count;
+    bool autoResize;
     HashTable(const HashTable&);
     HashTable& operator=(const HashTable&);
+    void rehash(int newSize);
 public:
-    explicit HashTable(int tableSize);
+    explicit HashTable(int tableSize, bool autoResize = false);
     ~HashTable();                 // frees buckets, NOT the list nodes
     bool insert(Node* n);         // false on duplicate id
     Node* find(int id) const;
     int size() const;
+    int bucketCount() const;
 };
 
 #endif

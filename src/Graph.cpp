@@ -2,24 +2,50 @@
 
 namespace {
 
-void dfsVisit(int u, Edge* const* adj, bool* visited, int* order, int& reached) {
-    visited[u] = true;
-    order[reached++] = u;
-    for (Edge* e = adj[u]; e != nullptr; e = e->next) {
-        if (!visited[e->to]) {
-            dfsVisit(e->to, adj, visited, order, reached);
+struct StackNode {
+    int value;
+    StackNode* next;
+};
+
+// Hand-built linked stack for iterative DFS (avoids recursion overflow on deep graphs).
+class IntStack {
+    StackNode* topNode;
+    IntStack(const IntStack&);
+    IntStack& operator=(const IntStack&);
+public:
+    IntStack() : topNode(nullptr) {}
+    ~IntStack() {
+        while (topNode != nullptr) {
+            StackNode* next = topNode->next;
+            delete topNode;
+            topNode = next;
         }
     }
-}
+    void push(int v) {
+        topNode = new StackNode{v, topNode};
+    }
+    int pop() {
+        StackNode* tmp = topNode;
+        int val = tmp->value;
+        topNode = tmp->next;
+        delete tmp;
+        return val;
+    }
+    bool empty() const {
+        return topNode == nullptr;
+    }
+};
 
 }  // namespace
 
 Graph::Graph(int numVertices)
-    : adj(nullptr), vertices(numVertices > 0 ? numVertices : 0) {
+    : adj(nullptr), deg(nullptr), vertices(numVertices > 0 ? numVertices : 0) {
     if (vertices > 0) {
         adj = new Edge*[vertices];
+        deg = new int[vertices];
         for (int i = 0; i < vertices; ++i) {
             adj[i] = nullptr;
+            deg[i] = 0;
         }
     }
 }
@@ -37,14 +63,19 @@ Graph::~Graph() {
         delete[] adj;
         adj = nullptr;
     }
+    delete[] deg;
+    deg = nullptr;
 }
 
 bool Graph::hasEdge(int a, int b) const {
     if (a < 0 || a >= vertices || b < 0 || b >= vertices) {
         return false;
     }
-    for (Edge* e = adj[a]; e != nullptr; e = e->next) {
-        if (e->to == b) {
+    // Graph is undirected: scanning the shorter adjacency list avoids O(hub degree) on stars.
+    int src = (deg[a] <= deg[b]) ? a : b;
+    int target = (src == a) ? b : a;
+    for (Edge* e = adj[src]; e != nullptr; e = e->next) {
+        if (e->to == target) {
             return true;
         }
     }
@@ -63,6 +94,8 @@ bool Graph::addEdge(int a, int b) {
     }
     adj[a] = new Edge{b, adj[a]};
     adj[b] = new Edge{a, adj[b]};
+    ++deg[a];
+    ++deg[b];
     return true;
 }
 
@@ -96,8 +129,24 @@ int Graph::dfs(int start, int* order) const {
         return 0;
     }
     bool* visited = new bool[vertices]();
+    IntStack stack;
+    stack.push(start);
+
     int reached = 0;
-    dfsVisit(start, adj, visited, order, reached);
+    while (!stack.empty()) {
+        int u = stack.pop();
+        if (visited[u]) {
+            continue;
+        }
+        visited[u] = true;
+        order[reached++] = u;
+        for (Edge* e = adj[u]; e != nullptr; e = e->next) {
+            if (!visited[e->to]) {
+                stack.push(e->to);
+            }
+        }
+    }
+
     delete[] visited;
     return reached;
 }

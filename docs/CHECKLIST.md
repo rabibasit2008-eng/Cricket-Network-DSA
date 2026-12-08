@@ -44,7 +44,7 @@ make stl-check && make build && make test && make bench && ./build/benchmark
 | Component | Files | Unit Tests | Status |
 |---|---|---|---|
 | **1. Storage & Loader** | `src/LinkedList.{h,cpp}`, `src/CSVLoader.{h,cpp}`, `src/record.h` | `tests/test_linkedlist.cpp` (4/4), `tests/test_loader.cpp` (6/6) | Passing |
-| **2. Hash Index & Timing** | `src/HashTable.{h,cpp}`, `tools/generate_data.cpp`, `tools/benchmark.cpp` | `tests/test_hashtable.cpp` (4/4) | Passing |
-| **3. Graph, Queue & Traversal** | `src/Queue.{h,cpp}`, `src/Graph.{h,cpp}` | `tests/test_queue.cpp` (4/4), `tests/test_graph.cpp` (5/5) | Passing |
+| **2. Hash Index & Timing** | `src/HashTable.{h,cpp}`, `tools/generate_data.cpp`, `tools/benchmark.cpp` | `tests/test_hashtable.cpp` (5/5) | Passing |
+| **3. Graph, Queue & Traversal** | `src/Queue.{h,cpp}`, `src/Graph.{h,cpp}` | `tests/test_queue.cpp` (4/4), `tests/test_graph.cpp` (7/7) | Passing |
 | **4. Smart Feature (Track A)** | `src/MaxHeap.{h,cpp}` | `tests/test_heap.cpp` (5/5) | Passing |
 | **Integration & CLI** | `src/main.cpp` | `tests/integration_test.cpp` + `--demo` smoke run | Passing |

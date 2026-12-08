@@ -19,10 +19,13 @@ build/%: tests/%.cpp $(LIB) $(HDR)
 test: $(addprefix build/,$(TESTS))
 	@for t in $(TESTS); do echo "== $$t"; ./build/$$t || exit 1; done
 
+STL_TYPES := vector|list|forward_list|deque|stack|queue|priority_queue|map|multimap|unordered_map|unordered_multimap|set|multiset|unordered_set|unordered_multiset|array|bitset|valarray|flat_map|flat_set|span
+STL_HDRS  := vector|list|forward_list|deque|stack|queue|map|unordered_map|set|unordered_set|array|bitset|valarray|flat_map|flat_set|span
+
 # must print nothing for Components 1-4
 stl-check:
-	@! grep -nE "std::(vector|list|deque|stack|queue|map|unordered_map|set|priority_queue)" src/* \
-	  && ! grep -nE "#include <(vector|list|deque|stack|queue|map|unordered_map|set)>" src/* \
+	@! grep -nE "std::($(STL_TYPES))\b" src/* \
+	  && ! grep -nE "#include[[:space:]]*<($(STL_HDRS))>" src/* \
 	  && echo "stl-check: clean"
 
 # timing build: NO sanitizers, -O2

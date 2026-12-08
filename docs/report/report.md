@@ -27,8 +27,8 @@
 All four components operate over **one shared record store**:
 
 - `LinkedList` owns every `Node` (`Record rec`, `int index`, `Node* next`) allocated on the heap and frees them in `~LinkedList()`.
-- `HashTable` stores `Bucket` chains pointing directly to `LinkedList` `Node*` pointers (`hash = id % tableSize`), so hash lookup and list traversal return the exact same `Node*` address.
-- `Graph` stores an undirected adjacency list indexed by `Node::index` (`0 .. V-1`), backed by a hand-built linked `Queue` for BFS and shortest-chain reconstruction.
+- `HashTable` stores `Bucket` chains pointing directly to `LinkedList` `Node*` pointers (`hash = id % tableSize`), so hash lookup and list traversal return the exact same `Node*` address. An optional `autoResize` flag (disabled by default for deterministic forced-collision tests, enabled in `main.cpp`) rehashes to the next prime when load factor exceeds `0.75`.
+- `Graph` stores an undirected adjacency list and vertex degree array indexed by `Node::index` (`0 .. V-1`), backed by a hand-built linked `Queue` for BFS/shortest-chain and a hand-built linked `IntStack` for iterative DFS.
 - `MaxHeap` stores an array of `Node*` pointers keyed by `odiMatches` (ties broken by lower `id`), is built bottom-up from the `LinkedList` in $\Theta(n)$, and preserves its state during `topK()` by extracting from a temporary pointer array.
 
 No STL containers (`vector`, `list`, `deque`, `stack`, `queue`, `map`, `unordered_map`, `set`, `priority_queue`) appear in `src/*`.
@@ -43,7 +43,7 @@ Let $n$ be the number of player records, $V$ the number of vertices, and $E$ the
 |---|---|---|---|---|
 | **LinkedList** | `insertTail`; `findById`; traversal | Insert: $\Theta(1)$; Find: best $\Omega(1)$, worst $O(n)$; Traversal: $\Theta(n)$ | Maintaining a `tail` pointer makes appends constant time, while ID search returns immediately if the head matches and otherwise walks up to $n$ `next` pointers. | A dynamic array offers $O(1)$ random access and better CPU cache locality, but resizing copies all elements; a linked list avoids reallocation at the cost of sequential search. |
 | **HashTable** | `insert` & `find` | Best $\Omega(1)$, avg $\Theta(1)$, worst $O(n)$ | Under a uniform `id % tableSize` distribution with load factor $\le 0.5$, bucket chains stay constant length on average, whereas all keys colliding into one bucket degrades lookup to a linear chain scan. | A balanced BST guarantees $O(\log n)$ worst-case lookup and sorted iteration, while open addressing avoids `Bucket` allocations but suffers clustering and more complex deletion. |
-| **Graph** | `bfs` / `dfs` / `shortestChain`; `addEdge`; `hasEdge` | Traversal/path: $O(V+E)$; `hasEdge`: best $\Omega(1)$, worst $O(\text{deg})$; `addEdge`: $O(\text{deg})$ dedup + $O(1)$ prepend | Each vertex is visited at most once and each undirected edge's two adjacency entries are scanned once; `addEdge` checks `hasEdge` along one vertex's degree before prepending both directions. | An adjacency matrix gives $\Theta(1)$ edge existence checks, but requires $\Theta(V^2)$ memory and $\Theta(V^2)$ traversal time, which is wasteful for sparse match graphs. |
+| **Graph** | `bfs` / `dfs` / `shortestChain`; `addEdge`; `hasEdge` | Traversal/path: $O(V+E)$; `hasEdge`: best $\Omega(1)$, worst $O(\min(\text{deg}(a), \text{deg}(b)))$; `addEdge`: $O(\min(\text{deg}(a), \text{deg}(b)))$ dedup + $O(1)$ prepend | Each vertex is visited at most once and each undirected edge's two adjacency entries are scanned once; `hasEdge` scans the shorter of the two endpoints' adjacency chains (avoiding hub bottlenecks on star graphs) before `addEdge` prepends both directions. | An adjacency matrix gives $\Theta(1)$ edge existence checks, but requires $\Theta(V^2)$ memory and $\Theta(V^2)$ traversal time, which is wasteful for sparse match graphs. |
 | **MaxHeap** | `buildFrom`; `extractMax`; `topK` | `buildFrom`: $\Theta(n)$; `extractMax`: best $\Omega(1)$, worst $O(\log n)$; `topK`: $O(n + K \log n)$ | Bottom-up Floyd heapify sifts only internal nodes in linear time, and `topK` copies $n$ pointers and pops $K$ times along tree height $O(\log n)$ without mutating the heap. | Full sorting costs $\Theta(n \log n)$ and ranks every element unnecessarily for small $K$; scanning the list $K$ times costs $\Theta(nK)$. |
 
 ---
@@ -66,12 +66,12 @@ Compiled with `g++ -std=c++17 -O2 -Wall -Wextra` **without sanitizers** (`tools/
 
 ## 5. Testing Summary
 
-All code compiles cleanly with `g++ -std=c++17 -Wall -Wextra` (zero warnings) and passes the STL container check (`stl-check: clean`). All 7 test executables (28 unit/loader assertions + end-to-end integration test) and the `--demo` smoke run pass:
+All code compiles cleanly with `g++ -std=c++17 -Wall -Wextra` (zero warnings) and passes the widened STL container check (`stl-check: clean`). All 7 test executables (31 unit/loader assertions + end-to-end integration test) and the `--demo` smoke run pass:
 
 - **`test_linkedlist` (4/4 passed):** empty list, single record, multi-insert index assignment & traversal, missing-ID lookup.
-- **`test_hashtable` (4/4 passed):** empty table, forced collision (`tableSize = 3` for IDs `1, 4, 7`), duplicate insert rejection, missing-ID lookup in both collided and empty buckets.
+- **`test_hashtable` (5/5 passed):** empty table, forced collision (`tableSize = 3` for IDs `1, 4, 7`), duplicate insert rejection, missing-ID lookup in both collided and empty buckets, and prime auto-resizing across 1,000 keys.
 - **`test_queue` (4/4 passed):** empty queue behavior, single enqueue/dequeue, FIFO ordering with interleaved drain & reuse, large batch destructor cleanup.
-- **`test_graph` (5/5 passed):** `addEdge` validation (self-loop, out-of-range, repeated edge, undirected symmetry), single vertex, triangle cycle termination (BFS & DFS), multi-hop shortest chain, unreachable target (`-1`).
+- **`test_graph` (7/7 passed):** `addEdge` validation (self-loop, out-of-range, repeated edge, undirected symmetry), single vertex, triangle cycle termination (BFS & iterative DFS), multi-hop shortest chain, unreachable target (`-1`), 200,000-vertex deep-path iterative DFS (no stack overflow), and 30,000-edge star hub deduplication.
 - **`test_heap` (5/5 passed):** empty heap, `buildFrom` + descending `extractMax`, tie-breaking by lower `id`, `topK` clamped when $K > \text{size}$, non-destructive `topK` preserving heap state across repeated calls.
 - **`test_loader` (6/6 passed):** `empty`, `single`, `triangle`, `bad_records` (both with and without `HashTable`), `bad_edges` (unknown ID, self-loop, repeated edge), and malformed/BOM/CRLF/quoted CSV rows + 3-column weighted edge acceptance.
 - **`integration_test` (passed):** loads all 39 real players and 235 edges, verifies `HashTable::find` pointer identity against `LinkedList` for every record, checks Top-5 leaderboard IDs `[22, 25, 24, 37, 23]`, verifies 36 BFS/DFS reachable players from ID 7, verifies the 5-link shortest chain to ID 35, and confirms IDs 37–39 are unreachable.
@@ -81,7 +81,7 @@ All code compiles cleanly with `g++ -std=c++17 -Wall -Wextra` (zero warnings) an
 ## 6. What Does Not Work / Not Tested Locally
 
 1. **Sanitizers on Windows MinGW-W64:** Local compilation on Windows MinGW-W64 (`g++ 16.1.0`) lacks `libasan` and `libubsan` (`cannot find -lasan` / `-lubsan`), and WSL is inaccessible in this environment (`Wsl/E_ACCESSDENIED`). Therefore `-fsanitize=address,undefined` builds were **not executed locally on Windows**; the `Makefile` retains `-fsanitize=address,undefined` for Linux `g++` verification prior to final submission.
-2. **Recursive DFS stack depth:** `Graph::dfs` uses recursion (`dfsVisit`), which is safe for the project's small ~20–60 player datasets but would risk call-stack overflow on pathological linear chains of tens of thousands of vertices without converting to an explicit stack.
+2. **Dense-clique edge deduplication:** While `Graph::hasEdge` scans the shorter adjacency list (`O(min(deg(a), deg(b)))`) so star hubs run in $O(1)$ per edge, adding edges between two high-degree hubs in a dense graph still scales with the smaller endpoint's degree (an intentional trade-off vs. a $\Theta(V^2)$ adjacency matrix).
 3. **Static snapshot:** Player ODI career numbers reflect figures verified on 7 December 2026 and do not auto-update from live matches.
 
 ---

@@ -74,6 +74,35 @@ void testUnreachableReturnsMinusOne() {
     assert(g.bfs(0, order) == 2);
 }
 
+void testDeepPathDfsNoStackOverflow() {
+    const int n = 200000;
+    Graph g(n);
+    for (int i = 0; i + 1 < n; ++i) {
+        assert(g.addEdge(i, i + 1));
+    }
+    int* order = new int[n];
+    int reached = g.dfs(0, order);
+    assert(reached == n);
+    assert(order[0] == 0);
+    assert(order[n - 1] == n - 1);
+    delete[] order;
+}
+
+void testStarHubDedup() {
+    const int n = 30001;
+    Graph g(n);
+    for (int i = 1; i < n; ++i) {
+        assert(g.addEdge(0, i));
+    }
+    assert(g.hasEdge(0, 15000) == true);
+    assert(g.hasEdge(15000, 0) == true);
+    assert(g.addEdge(0, 15000) == false);  // repeated edge rejected quickly
+    assert(g.addEdge(15000, 0) == false);
+    int* order = new int[n];
+    assert(g.bfs(0, order) == n);
+    delete[] order;
+}
+
 }  // namespace
 
 int main() {
@@ -82,6 +111,8 @@ int main() {
     testTriangleCycleTerminates();
     testShortestChainMultiHop();
     testUnreachableReturnsMinusOne();
-    std::cout << "test_graph: 5/5 tests passed\n";
+    testDeepPathDfsNoStackOverflow();
+    testStarHubDedup();
+    std::cout << "test_graph: 7/7 tests passed\n";
     return 0;
 }

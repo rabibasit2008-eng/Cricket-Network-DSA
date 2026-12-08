@@ -63,7 +63,7 @@ data/edges.csv   ─┘                                  │
 ```
 
 - `LinkedList` allocates and owns every `Node` (`Record rec`, `int index`, `Node* next`) and frees them in `~LinkedList()`.
-- `HashTable`, `MaxHeap`, and `Graph` never copy `Record` structs and never `delete` list nodes.
+- `HashTable` (`autoResize = false` by default so `HashTable(3)` keeps forced collisions deterministic; enabled in `main.cpp` via `HashTable(79, true)` to rehash to the next prime when load factor exceeds `0.75`), `MaxHeap`, and `Graph` never copy `Record` structs and never `delete` list nodes.
 - Copy constructors and assignment operators are `private` on every owning class to prevent accidental double-free bugs.
 
 ---
@@ -117,9 +117,9 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 
 ```powershell
 .\build\test_linkedlist.exe    # 4/4 checks
-.\build\test_hashtable.exe     # 4/4 checks
+.\build\test_hashtable.exe     # 5/5 checks (incl. forced collision & auto-resize)
 .\build\test_queue.exe         # 4/4 checks
-.\build\test_graph.exe         # 5/5 checks
+.\build\test_graph.exe         # 7/7 checks (incl. 200k-node iterative DFS & 30k-edge star)
 .\build\test_heap.exe          # 5/5 checks
 .\build\test_loader.exe        # 6/6 checks
 .\build\integration_test.exe   # End-to-end checks against data/ and expected_answers.txt
@@ -154,7 +154,7 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 | **LinkedList** | `insertTail` / `findById` | `Θ(1)` / `Ω(1)` | `Θ(1)` / `Θ(n)` | `Θ(1)` / `O(n)` |
 | **HashTable** | `insert` & `find` (`id % tableSize`) | `Ω(1)` | `Θ(1)` | `O(n)` |
 | **Graph** | `bfs` / `dfs` / `shortestChain` | `O(V + E)` | `O(V + E)` | `O(V + E)` |
-| **Graph** | `hasEdge` / `addEdge` | `Ω(1)` | `Θ(deg)` | `O(deg)` |
+| **Graph** | `hasEdge` / `addEdge` | `Ω(1)` | `Θ(min(deg(a), deg(b)))` | `O(min(deg(a), deg(b)))` |
 | **MaxHeap** | `buildFrom` / `extractMax` / `topK` | `Θ(n)` / `Ω(1)` / `O(n + K log n)` | `Θ(n)` / `O(log n)` / `O(n + K log n)` | `Θ(n)` / `O(log n)` / `O(n + K log n)` |
 
 See [docs/report/report.md](docs/report/report.md) for full justifications, alternative trade-offs, and `-O2` empirical benchmark results (`1,000` to `16,000` records).
@@ -189,9 +189,9 @@ cricket-network/
 │   └── main.cpp                    # CLI menu & --demo driver
 ├── tests/
 │   ├── test_linkedlist.cpp         # 4 unit tests
-│   ├── test_hashtable.cpp          # 4 unit tests (incl. forced collision)
+│   ├── test_hashtable.cpp          # 5 unit tests (incl. forced collision & auto-resize)
 │   ├── test_queue.cpp              # 4 unit tests
-│   ├── test_graph.cpp              # 5 unit tests
+│   ├── test_graph.cpp              # 7 unit tests (incl. 200k-node DFS & 30k-edge star)
 │   ├── test_heap.cpp               # 5 unit tests (incl. tie-break & non-destructive topK)
 │   ├── test_loader.cpp             # 6 fixture & malformed/BOM/quoted CSV tests
 │   └── integration_test.cpp        # End-to-end verification on real dataset
@@ -205,7 +205,7 @@ cricket-network/
 ## Coding Conventions
 
 - **Standard & warnings:** C++17 compiled with `-std=c++17 -Wall -Wextra` (zero warnings, verified clean under `-Wpedantic -Wshadow`).
-- **No STL containers in Components 1–4:** `std::string` and standard streams (`iostream`, `fstream`, `sstream`) are allowed; `vector`, `list`, `deque`, `stack`, `queue`, `map`, `unordered_map`, `set`, and `priority_queue` are forbidden inside `src/`.
+- **No STL containers in Components 1–4:** `std::string` and standard streams (`iostream`, `fstream`, `sstream`) are allowed; `vector`, `list`, `forward_list`, `deque`, `stack`, `queue`, `priority_queue`, `map`, `multimap`, `unordered_map`, `unordered_multimap`, `set`, `multiset`, `unordered_set`, `unordered_multiset`, `array`, `bitset`, `valarray`, `flat_map`, `flat_set`, and `span` are all blocked by `stl-check` inside `src/`.
 - **Naming & formatting:** `PascalCase` for class files/names (`LinkedList.h`/`.cpp`), lowercase `record.h` for the shared struct, `camelCase` for methods and variables, `ALL_CAPS` `#ifndef` header guards, and 4-space indentation.
 - **Memory hygiene:** Raw pointers only; every `new` / `new[]` is paired with `delete` / `delete[]` in the owning destructor or local scope. Never commit binaries or `build/`.
 

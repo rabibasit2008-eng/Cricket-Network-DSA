@@ -11,6 +11,7 @@ struct Edge {
 
 class Graph {
     Edge** adj;
+    int* deg;
     int vertices;
     Graph(const Graph&);
     Graph& operator=(const Graph&);

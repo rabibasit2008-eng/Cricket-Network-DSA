@@ -287,7 +287,7 @@ int main(int argc, char** argv) {
     }
 
     LinkedList list;
-    HashTable hash(79);
+    HashTable hash(79, true);
     LoadReport pRep;
     if (!loadPlayers(playersPath, list, &hash, pRep)) {
         std::cerr << "Hint: run from the repository root or pass --players/--edges.\n";

@@ -42,7 +42,7 @@ CSV files --> CSVLoader (validation) --> LinkedList (sole owner of Nodes)
 |---|---|---|---|
 | **LinkedList** | Head + tail pointers, `index` | Insert $\Theta(1)$, Find $\Omega(1)/O(n)$ | Dynamic array copies on resize |
 | **HashTable** | Separate chaining, `id % M` | Best $\Omega(1)$, Avg $\Theta(1)$, Worst $O(n)$ | BST is $O(\log n)$ worst case |
-| **Graph** | Adjacency list + `Queue` | BFS/DFS $O(V+E)$, Edge check $\Omega(1)/O(\text{deg})$ | Matrix costs $\Theta(V^2)$ space |
+| **Graph** | Adjacency list + `Queue` / `IntStack` | BFS/DFS $O(V+E)$, Edge check $\Omega(1)/O(\min(\deg_a,\deg_b))$ | Matrix costs $\Theta(V^2)$ space |
 | **MaxHeap** | Array of `Node*`, bottom-up | Build $\Theta(n)$, Top-$K$ $O(n + K\log n)$ | Full sort wastes $\Theta(n\log n)$ |
 
 ---
@@ -63,4 +63,4 @@ CSV files --> CSVLoader (validation) --> LinkedList (sole owner of Nodes)
 3. **Forced collision:** `HashTable(3)` with IDs `1, 4, 7, 10` in bucket 1.
 4. **Top-5 Leaderboard:** Sachin (463), Mahela (448), Sangakkara (404), Wasim (356), MS Dhoni (350, beats Muralitharan 350 by lower ID).
 5. **BFS & Shortest Chain:** 36 reachable from Babar Azam; 5-link chain to Kane Williamson; Wasim Akram unreachable.
-6. **Tests:** 28 unit/loader checks across 6 suites + integration test + `stl-check: clean`.
+6. **Tests:** 31 unit/loader checks across 6 suites + integration test + widened `stl-check: clean`.
