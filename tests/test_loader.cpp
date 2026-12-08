@@ -1,4 +1,6 @@
 #include <cassert>
+#include <cstdio>
+#include <fstream>
 #include <iostream>
 #include "../src/LinkedList.h"
 #include "../src/HashTable.h"
@@ -89,6 +91,49 @@ void testBadEdgesFixture() {
     assert(g.hasEdge(0, 1));
 }
 
+void testMalformedBomAndQuotedCsv() {
+    const char* pPath = "tmp_loader_players.csv";
+    const char* ePath = "tmp_loader_edges.csv";
+    {
+        std::ofstream pf(pPath, std::ios::binary);
+        // UTF-8 BOM + CRLF + quoted comma + escaped quotes + multiple malformed rows
+        pf << "\xEF\xBB\xBFid,name,country,role,odiMatches,odiRuns,battingAvg,odiWickets\r\n"
+           << "1,\"Azam, Babar\",Pakistan,Batter,142,6446,52.41,0\r\n"
+           << "2,\"Player \"\"Two\"\"\",India,Bowler,50,100,12.5,60\r\n"
+           << "0,Zero Id,India,Batter,10,10,10.0,0\r\n"
+           << "3,,India,Batter,10,10,10.0,0\r\n"
+           << "4,Bad Num,India,Batter,10,10,nan,0\r\n"
+           << "5,\"Unterminated,India,Batter,10,10,10.0,0\r\n"
+           << "6,Too,Many,Cols,India,Batter,10,10,10.0,0\r\n";
+    }
+    {
+        std::ofstream ef(ePath, std::ios::binary);
+        ef << "source_id,target_id,weight\r\n"
+           << "1,2,8\r\n"
+           << "1,bad\r\n"
+           << "1\r\n";
+    }
+
+    LinkedList list;
+    HashTable hash(11);
+    LoadReport pRep;
+    assert(loadPlayers(pPath, list, &hash, pRep));
+    assert(pRep.loaded == 2);
+    assert(pRep.rejectedMalformed == 5);
+    assert(list.findById(1)->rec.name == "Azam, Babar");
+    assert(list.findById(2)->rec.name == "Player \"Two\"");
+
+    Graph g(list.size());
+    LoadReport eRep;
+    assert(loadEdges(ePath, list, &hash, g, eRep));
+    assert(eRep.loaded == 1);
+    assert(eRep.rejectedMalformed == 2);
+    assert(g.hasEdge(0, 1));
+
+    std::remove(pPath);
+    std::remove(ePath);
+}
+
 }  // namespace
 
 int main() {
@@ -97,6 +142,7 @@ int main() {
     testTriangleFixture();
     testBadRecordsFixture();
     testBadEdgesFixture();
-    std::cout << "test_loader: 5/5 tests passed\n";
+    testMalformedBomAndQuotedCsv();
+    std::cout << "test_loader: 6/6 tests passed\n";
     return 0;
 }

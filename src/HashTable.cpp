@@ -9,10 +9,10 @@ int hashId(int id, int tableSize) {
 
 }  // namespace
 
-HashTable::HashTable(int tableSize)
-    : table(nullptr), tableSize(tableSize > 0 ? tableSize : 1), count(0) {
-    table = new Bucket*[this->tableSize];
-    for (int i = 0; i < this->tableSize; ++i) {
+HashTable::HashTable(int initialSize)
+    : table(nullptr), tableSize(initialSize > 0 ? initialSize : 1), count(0) {
+    table = new Bucket*[tableSize];
+    for (int i = 0; i < tableSize; ++i) {
         table[i] = nullptr;
     }
 }

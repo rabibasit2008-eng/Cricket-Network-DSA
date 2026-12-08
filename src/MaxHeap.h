@@ -15,7 +15,7 @@ public:
     ~MaxHeap();                              // frees the array, NOT the nodes
     void buildFrom(const LinkedList& list);  // bottom-up, O(n)
     Node* extractMax();                      // O(log n); nullptr if empty
-    int topK(int k, Node** out);             // fills out[], returns how many
+    int topK(int k, Node** out) const;       // fills out[], returns how many (preserves heap)
     int size() const;
 };
 

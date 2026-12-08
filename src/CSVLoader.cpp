@@ -1,5 +1,6 @@
 #include "CSVLoader.h"
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -42,6 +43,7 @@ int splitCsv(const std::string& line, std::string* out, int maxFields) {
     int count = 0;
     std::string cur;
     bool inQuotes = false;
+    bool closedQuote = false;
     for (std::size_t i = 0; i <= line.size(); ++i) {
         // At the end of the line a sentinel comma flushes the last field.
         char c = (i < line.size()) ? line[i] : ',';
@@ -55,9 +57,21 @@ int splitCsv(const std::string& line, std::string* out, int maxFields) {
                     ++i;
                 } else {
                     inQuotes = false;
+                    closedQuote = true;
                 }
             } else {
                 cur += c;
+            }
+        } else if (closedQuote) {
+            if (c == ',') {
+                if (count >= maxFields) {
+                    return -1;
+                }
+                out[count++] = trim(cur);
+                cur.clear();
+                closedQuote = false;
+            } else if (!std::isspace(static_cast<unsigned char>(c))) {
+                return -1;  // unexpected characters after closing quote
             }
         } else if (c == '"' && trim(cur).empty()) {
             cur.clear();
@@ -158,9 +172,16 @@ bool loadPlayers(const std::string& path, LinkedList& list, HashTable* hash, Loa
         r.name = fields[1];
         r.country = fields[2];
         r.role = fields[3];
+        if (r.name.empty() || r.country.empty() || r.role.empty()) {
+            ++rep.rejectedMalformed;
+            std::cerr << "[CSVLoader] Empty text field for player ID " << r.id
+                      << " at line " << lineNum << "\n";
+            continue;
+        }
         if (!parseIntStrict(fields[4], r.odiMatches) || r.odiMatches < 0 ||
             !parseIntStrict(fields[5], r.odiRuns) || r.odiRuns < 0 ||
-            !parseDoubleStrict(fields[6], r.battingAvg) || r.battingAvg < 0.0 ||
+            !parseDoubleStrict(fields[6], r.battingAvg) || !std::isfinite(r.battingAvg) ||
+            r.battingAvg < 0.0 ||
             !parseIntStrict(fields[7], r.odiWickets) || r.odiWickets < 0) {
             ++rep.rejectedMalformed;
             std::cerr << "[CSVLoader] Invalid numeric field for player ID " << r.id

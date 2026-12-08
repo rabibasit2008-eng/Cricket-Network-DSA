@@ -238,7 +238,8 @@ void runValidationDemo() {
     std::cout << "  bad_edges summary   -> loaded=" << eRep.loaded
               << ", rejectedUnknownId=" << eRep.rejectedUnknownId
               << ", rejectedSelfLoop=" << eRep.rejectedSelfLoop
-              << ", skippedRepeatedEdge=" << eRep.skippedRepeatedEdge << "\n";
+              << ", skippedRepeatedEdge=" << eRep.skippedRepeatedEdge
+              << ", rejectedMalformed=" << eRep.rejectedMalformed << "\n";
 }
 
 void runFullDemo(const LinkedList& list, const HashTable& hash, const Graph& g, Node** byIndex) {

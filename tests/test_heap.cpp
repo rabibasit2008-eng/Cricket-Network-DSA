@@ -68,6 +68,32 @@ void testTopKClampedToSize() {
     assert(got == 2);
     assert(out[0]->rec.id == 2);
     assert(out[1]->rec.id == 1);
+    assert(h.size() == 2);
+}
+
+void testTopKPreservesHeapAndAllowsRepeat() {
+    LinkedList list;
+    list.insertTail(makeRec(1, "A", 100));
+    list.insertTail(makeRec(2, "B", 300));
+    list.insertTail(makeRec(3, "C", 200));
+
+    MaxHeap h(3);
+    h.buildFrom(list);
+
+    Node* out1[2];
+    assert(h.topK(2, out1) == 2);
+    assert(out1[0]->rec.id == 2);
+    assert(out1[1]->rec.id == 3);
+    assert(h.size() == 3);
+
+    Node* out2[2];
+    assert(h.topK(2, out2) == 2);
+    assert(out2[0]->rec.id == 2);
+    assert(out2[1]->rec.id == 3);
+
+    assert(h.extractMax()->rec.id == 2);
+    assert(h.extractMax()->rec.id == 3);
+    assert(h.extractMax()->rec.id == 1);
     assert(h.size() == 0);
 }
 
@@ -78,6 +104,7 @@ int main() {
     testBuildAndExtractOrder();
     testTieBreakByLowerId();
     testTopKClampedToSize();
-    std::cout << "test_heap: 4/4 tests passed\n";
+    testTopKPreservesHeapAndAllowsRepeat();
+    std::cout << "test_heap: 5/5 tests passed\n";
     return 0;
 }

@@ -29,7 +29,7 @@ All four components operate over **one shared record store**:
 - `LinkedList` owns every `Node` (`Record rec`, `int index`, `Node* next`) allocated on the heap and frees them in `~LinkedList()`.
 - `HashTable` stores `Bucket` chains pointing directly to `LinkedList` `Node*` pointers (`hash = id % tableSize`), so hash lookup and list traversal return the exact same `Node*` address.
 - `Graph` stores an undirected adjacency list indexed by `Node::index` (`0 .. V-1`), backed by a hand-built linked `Queue` for BFS and shortest-chain reconstruction.
-- `MaxHeap` stores an array of `Node*` pointers keyed by `odiMatches` (ties broken by lower `id`) and is built bottom-up from the `LinkedList` in `O(n)`.
+- `MaxHeap` stores an array of `Node*` pointers keyed by `odiMatches` (ties broken by lower `id`), is built bottom-up from the `LinkedList` in $\Theta(n)$, and preserves its state during `topK()` by extracting from a temporary pointer array.
 
 No STL containers (`vector`, `list`, `deque`, `stack`, `queue`, `map`, `unordered_map`, `set`, `priority_queue`) appear in `src/*`.
 
@@ -41,10 +41,10 @@ Let $n$ be the number of player records, $V$ the number of vertices, and $E$ the
 
 | Component | Operation | Complexity | Justification | Trade-Off vs Alternative |
 |---|---|---|---|---|
-| **LinkedList** | Insert at tail; search by ID; traversal | $O(1)$; $O(n)$; $\Theta(n)$ | Maintaining a `tail` pointer makes appends constant time, while ID search and full iteration must walk `next` pointers sequentially. | A dynamic array offers $O(1)$ random access and better cache locality, but resizing copies all elements; a linked list cannot jump to position $k$. |
-| **HashTable** | Insert & find (avg); find (worst) | $O(1)$; $O(n)$ | Under a uniform `id % tableSize` distribution with load factor $\le 0.5$, bucket chains stay $O(1)$ on average; if all keys collide into one bucket, lookup degrades to a linear scan. | A balanced BST guarantees $O(\log n)$ worst-case lookup and ordered traversal, while open addressing avoids `Bucket` pointers but clusters and complicates deletion. |
-| **Graph** | BFS / DFS; add edge (prepends); edge check | $O(V+E)$; $O(1)$ insert ($O(\text{deg})$ dedup); $O(\text{deg})$ | Each vertex is enqueued/visited at most once and each undirected edge list entry is scanned twice; edge lookup walks one vertex's adjacency chain. | An adjacency matrix supports $O(1)$ edge existence checks, but uses $\Theta(V^2)$ memory and $\Theta(V^2)$ traversal, which is wasteful for sparse match graphs. |
-| **MaxHeap** | Build; extract max; top-$K$ | $O(n)$; $O(\log n)$; $O(n + K \log n)$ | Bottom-up Floyd heapify sifts only internal nodes ($O(n)$), and each of $K$ extractions sifts down along the tree height $O(\log n)$. | Full sorting costs $O(n \log n)$ and ranks every element unnecessarily for top-5; scanning the list $K$ times costs $O(nK)$. |
+| **LinkedList** | `insertTail`; `findById`; traversal | Insert: $\Theta(1)$; Find: best $\Omega(1)$, worst $O(n)$; Traversal: $\Theta(n)$ | Maintaining a `tail` pointer makes appends constant time, while ID search returns immediately if the head matches and otherwise walks up to $n$ `next` pointers. | A dynamic array offers $O(1)$ random access and better CPU cache locality, but resizing copies all elements; a linked list avoids reallocation at the cost of sequential search. |
+| **HashTable** | `insert` & `find` | Best $\Omega(1)$, avg $\Theta(1)$, worst $O(n)$ | Under a uniform `id % tableSize` distribution with load factor $\le 0.5$, bucket chains stay constant length on average, whereas all keys colliding into one bucket degrades lookup to a linear chain scan. | A balanced BST guarantees $O(\log n)$ worst-case lookup and sorted iteration, while open addressing avoids `Bucket` allocations but suffers clustering and more complex deletion. |
+| **Graph** | `bfs` / `dfs` / `shortestChain`; `addEdge`; `hasEdge` | Traversal/path: $O(V+E)$; `hasEdge`: best $\Omega(1)$, worst $O(\text{deg})$; `addEdge`: $O(\text{deg})$ dedup + $O(1)$ prepend | Each vertex is visited at most once and each undirected edge's two adjacency entries are scanned once; `addEdge` checks `hasEdge` along one vertex's degree before prepending both directions. | An adjacency matrix gives $\Theta(1)$ edge existence checks, but requires $\Theta(V^2)$ memory and $\Theta(V^2)$ traversal time, which is wasteful for sparse match graphs. |
+| **MaxHeap** | `buildFrom`; `extractMax`; `topK` | `buildFrom`: $\Theta(n)$; `extractMax`: best $\Omega(1)$, worst $O(\log n)$; `topK`: $O(n + K \log n)$ | Bottom-up Floyd heapify sifts only internal nodes in linear time, and `topK` copies $n$ pointers and pops $K$ times along tree height $O(\log n)$ without mutating the heap. | Full sorting costs $\Theta(n \log n)$ and ranks every element unnecessarily for small $K$; scanning the list $K$ times costs $\Theta(nK)$. |
 
 ---
 
@@ -54,46 +54,50 @@ Compiled with `g++ -std=c++17 -O2 -Wall -Wextra` **without sanitizers** (`tools/
 
 | $N$ | Hash Table Size | Hash Median ($\mu$s) | List Scan Median ($\mu$s) | Speedup (List / Hash) |
 |---:|---:|---:|---:|---:|
-| 1,000 | 2,003 | 20.40 | 10,093.10 | 494.76x |
-| 2,000 | 4,001 | 36.40 | 25,496.60 | 700.46x |
-| 4,000 | 8,009 | 43.20 | 47,001.30 | 1,087.99x |
-| 8,000 | 16,001 | 59.40 | 77,273.90 | 1,300.91x |
-| 16,000 | 32,003 | 67.40 | 267,072.40 | 3,962.50x |
+| 1,000 | 2,003 | 44.30 | 12,313.60 | 277.96x |
+| 2,000 | 4,001 | 37.40 | 25,266.00 | 675.56x |
+| 4,000 | 8,009 | 43.90 | 43,459.50 | 989.97x |
+| 8,000 | 16,001 | 67.10 | 63,093.90 | 940.30x |
+| 16,000 | 32,003 | 74.50 | 345,953.80 | 4,643.68x |
 
-**Observations:** As $N$ doubles, the linear list scan roughly doubles from $10.1\text{ ms}$ ($N=1{,}000$) to $77.3\text{ ms}$ ($N=8{,}000$) and jumps by $3.46\times$ at $N=16{,}000$ ($267.1\text{ ms}$) once the linked-list nodes spill out of CPU cache and pointer chasing incurs main-memory latency. Meanwhile, the hash table stays flat in the tens of microseconds ($20.4\text{--}67.4\ \mu\text{s}$), with the modest uptick attributable to larger bucket-table working sets exceeding L1/L2 cache.
+**Observations:** As $N$ doubles from $1{,}000$ to $8{,}000$, the linear list scan scales roughly linearly ($12.3\text{ ms} \to 25.3\text{ ms} \to 43.5\text{ ms} \to 63.1\text{ ms}$) and then jumps $5.48\times$ at $N=16{,}000$ ($346.0\text{ ms}$) once linked-list nodes spill out of CPU cache and pointer chasing hits main-memory latency. Meanwhile, the hash table stays nearly flat in the tens of microseconds ($37.4\text{--}74.5\ \mu\text{s}$), matching the stated $\Theta(1)$ average vs. $O(n)$ scan complexity.
 
 ---
 
 ## 5. Testing Summary
 
-All code compiles cleanly with `-Wall -Wextra` (zero warnings) and passes the STL container check (`stl-check: clean`):
+All code compiles cleanly with `g++ -std=c++17 -Wall -Wextra` (zero warnings) and passes the STL container check (`stl-check: clean`). All 7 test executables (28 unit/loader assertions + end-to-end integration test) and the `--demo` smoke run pass:
 
 - **`test_linkedlist` (4/4 passed):** empty list, single record, multi-insert index assignment & traversal, missing-ID lookup.
 - **`test_hashtable` (4/4 passed):** empty table, forced collision (`tableSize = 3` for IDs `1, 4, 7`), duplicate insert rejection, missing-ID lookup in both collided and empty buckets.
+- **`test_queue` (4/4 passed):** empty queue behavior, single enqueue/dequeue, FIFO ordering with interleaved drain & reuse, large batch destructor cleanup.
 - **`test_graph` (5/5 passed):** `addEdge` validation (self-loop, out-of-range, repeated edge, undirected symmetry), single vertex, triangle cycle termination (BFS & DFS), multi-hop shortest chain, unreachable target (`-1`).
-- **`test_heap` (4/4 passed):** empty heap, `buildFrom` + descending `extractMax`, tie-breaking by lower `id`, `topK` clamped when $K > \text{size}$.
-- **`test_loader` (5/5 passed):** `empty`, `single`, `triangle`, `bad_records` (both with and without `HashTable`), and `bad_edges` (unknown ID, self-loop, repeated edge).
+- **`test_heap` (5/5 passed):** empty heap, `buildFrom` + descending `extractMax`, tie-breaking by lower `id`, `topK` clamped when $K > \text{size}$, non-destructive `topK` preserving heap state across repeated calls.
+- **`test_loader` (6/6 passed):** `empty`, `single`, `triangle`, `bad_records` (both with and without `HashTable`), `bad_edges` (unknown ID, self-loop, repeated edge), and malformed/BOM/CRLF/quoted CSV rows + 3-column weighted edge acceptance.
 - **`integration_test` (passed):** loads all 39 real players and 235 edges, verifies `HashTable::find` pointer identity against `LinkedList` for every record, checks Top-5 leaderboard IDs `[22, 25, 24, 37, 23]`, verifies 36 BFS/DFS reachable players from ID 7, verifies the 5-link shortest chain to ID 35, and confirms IDs 37–39 are unreachable.
 
 ---
 
-## 6. What Does Not Work / Limitations
+## 6. What Does Not Work / Not Tested Locally
 
-1. **Sanitizers on Windows MinGW64:** Local compilation on Windows MSYS2 MinGW64 (`g++ 16.2.0`) lacks `libasan`/`libubsan` (`cannot find -lasan`). The `Makefile` retains `-fsanitize=address,undefined` for Linux/WSL `g++` verification prior to final submission.
-2. **CSV quoting:** `CSVLoader` splits strictly on `,` and assumes player names, countries, and roles do not contain embedded commas or quoted fields.
-3. **`MaxHeap::topK` consumes heap state:** `topK` extracts elements via `extractMax()`, so calling `buildFrom(list)` is required before a second `topK` call on the same heap instance.
-4. **Static snapshot:** Player ODI career numbers reflect figures verified on 7 December 2026 and do not auto-update from live matches.
+1. **Sanitizers on Windows MinGW-W64:** Local compilation on Windows MinGW-W64 (`g++ 16.1.0`) lacks `libasan` and `libubsan` (`cannot find -lasan` / `-lubsan`), and WSL is inaccessible in this environment (`Wsl/E_ACCESSDENIED`). Therefore `-fsanitize=address,undefined` builds were **not executed locally on Windows**; the `Makefile` retains `-fsanitize=address,undefined` for Linux `g++` verification prior to final submission.
+2. **Recursive DFS stack depth:** `Graph::dfs` uses recursion (`dfsVisit`), which is safe for the project's small ~20–60 player datasets but would risk call-stack overflow on pathological linear chains of tens of thousands of vertices without converting to an explicit stack.
+3. **Static snapshot:** Player ODI career numbers reflect figures verified on 7 December 2026 and do not auto-update from live matches.
 
 ---
 
-## 7. Attribution and Team Contributions
+## 7. Attribution, Lab Lineage, and Team Contributions
 
-- **Reused/reference structure:** Starter header contracts (`src/*.h`), `Makefile`, and `data/fixtures/` provided in the project skeleton; standard course lab concepts (Lab 3 linked list, Lab 10 heap, Lab 13 separate-chaining hash table, Lab 14 adjacency-list graph & BFS/DFS) implemented from scratch with raw pointers.
-- **AI tools acknowledgement:** AI assistance was used for boilerplate scaffolding, test-case organization, and formatting the report/slides; all component logic, complexity analyses, and dataset checks were reviewed and verified by the team.
+### Component Lab Lineage (Started From & What Changed)
+- **Component 1 (`LinkedList` + `CSVLoader`):** Started from **Lab 3 (Singly Linked List)**; extended `Node` to hold the project's 8-field `Record` plus a sequential graph `index`, added a `tail` pointer for $O(1)$ append, disabled copying to enforce single ownership, and built `CSVLoader` with BOM/CRLF/quote handling and `LoadReport` validation counters.
+- **Component 2 (`HashTable`):** Started from **Lab 13 (Separate-Chaining Hash Table)**; changed buckets to hold `Node*` pointers into `LinkedList` instead of owning copies of `Record`, parameterized `tableSize` in the constructor to support forced-collision testing, and added duplicate-ID rejection in `insert()`.
+- **Component 3 (`Queue` + `Graph`):** Started from **Lab 4 (Linked Queue)** and **Lab 14 (Adjacency-List Graph & BFS/DFS)**; adapted `Graph` to store undirected, unweighted match edges indexed by `Node::index`, added duplicate/self-loop guards in `addEdge()`, and added `shortestChain()` using BFS parent pointers on top of our hand-built `Queue`.
+- **Component 4 (`MaxHeap`):** Started from **Lab 10 (Binary Max-Heap)**; changed storage to an array of `Node*` pointers, replaced element-by-element insertion with Floyd's bottom-up `buildFrom(const LinkedList&)`, added deterministic lower-`id` tie-breaking on `odiMatches`, and made `topK()` non-destructive using a temporary pointer copy.
+- **AI tools acknowledgement:** AI assistance was used for boilerplate scaffolding, test-case organization, bug verification, and formatting the report/slides/tracking checklist; all component logic, complexity analyses, and dataset checks were reviewed and verified by the team.
 
 ### Individual Role Contributions
-- **Role 1 — Storage (Mohad Aamir Chaudhry):** Implemented `LinkedList` (`insertTail`, `findById`, destructor cleanup) and player/edge CSV parsing in `CSVLoader`, plus `test_linkedlist`.
+- **Role 1 — Storage (Mohad Aamir Chaudhry):** Implemented `LinkedList` (`insertTail`, `findById`, destructor cleanup) and player/edge CSV parsing and validation in `CSVLoader`, plus `test_linkedlist`.
 - **Role 2 — Validation & Lookup (Muhammad Rabi Basit):** Implemented `HashTable` (separate chaining, `id % tableSize`, forced-collision support), validation counters/reporting, `tools/generate_data.cpp`, `tools/benchmark.cpp`, and `test_hashtable`.
-- **Role 3 — Smart Feature (Fatima Tuz Zahra):** Implemented `MaxHeap` (`buildFrom` bottom-up heapify, `extractMax`, `topK`, lower-ID tie-break) and `test_heap`.
-- **Role 4 — Graph & Data (Adeena):** Curated and verified the 39-player, 6-match dataset (`data/players.csv`, `data/edges.csv`), computed `docs/expected_answers.txt`, and implemented `Queue`, `Graph` (`addEdge`, `bfs`, `dfs`, `shortestChain`), and `test_graph`.
-- **Role 5 — Test & Integration (Laiba Naeem):** Built `test_loader.cpp`, `integration_test.cpp`, `src/main.cpp` CLI/demo flow, verification runs, and assembled the design report and presentation slides.
+- **Role 3 — Smart Feature (Fatima Tuz Zahra):** Implemented `MaxHeap` (`buildFrom` bottom-up heapify, `extractMax`, non-destructive `topK`, lower-ID tie-break) and `test_heap`.
+- **Role 4 — Graph & Data (Adeena):** Curated and verified the 39-player, 6-match dataset (`data/players.csv`, `data/edges.csv`), computed `docs/expected_answers.txt`, and implemented `Queue`, `Graph` (`addEdge`, `bfs`, `dfs`, `shortestChain`), `test_queue`, and `test_graph`.
+- **Role 5 — Test & Integration (Laiba Naeem):** Built `test_loader.cpp`, `integration_test.cpp`, `src/main.cpp` CLI/demo flow, Windows/Linux verification scripts, project tracking checklist, and assembled the design report and presentation slides.

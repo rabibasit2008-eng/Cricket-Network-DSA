@@ -32,4 +32,4 @@ bench:
 	$(CXX) -std=c++17 -O2 -Wall tools/benchmark.cpp src/LinkedList.cpp src/HashTable.cpp -o build/benchmark
 
 clean:
-	rm -rf build cricket tmp_loader_*.csv
+	rm -rf build cricket cricket.exe tmp_loader_*.csv

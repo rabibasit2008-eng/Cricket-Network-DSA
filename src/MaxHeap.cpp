@@ -33,10 +33,10 @@ void siftDown(Node** data, int count, int idx) {
 
 }  // namespace
 
-MaxHeap::MaxHeap(int capacity)
-    : data(nullptr), capacity(capacity > 0 ? capacity : 0), count(0) {
-    if (this->capacity > 0) {
-        data = new Node*[this->capacity];
+MaxHeap::MaxHeap(int initialCapacity)
+    : data(nullptr), capacity(initialCapacity > 0 ? initialCapacity : 0), count(0) {
+    if (capacity > 0) {
+        data = new Node*[capacity];
     }
 }
 

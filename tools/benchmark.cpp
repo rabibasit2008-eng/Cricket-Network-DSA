@@ -88,7 +88,7 @@ int main() {
                 hAcc += reinterpret_cast<std::uintptr_t>(res);
             }
             auto h1 = std::chrono::steady_clock::now();
-            sink ^= hAcc;
+            sink = sink ^ hAcc;
             hashTimes[t] = std::chrono::duration<double, std::micro>(h1 - h0).count();
 
             auto l0 = std::chrono::steady_clock::now();
@@ -98,7 +98,7 @@ int main() {
                 lAcc += reinterpret_cast<std::uintptr_t>(res);
             }
             auto l1 = std::chrono::steady_clock::now();
-            sink ^= lAcc;
+            sink = sink ^ lAcc;
             listTimes[t] = std::chrono::duration<double, std::micro>(l1 - l0).count();
         }
 

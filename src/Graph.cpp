@@ -14,11 +14,11 @@ void dfsVisit(int u, Edge* const* adj, bool* visited, int* order, int& reached) 
 
 }  // namespace
 
-Graph::Graph(int vertices)
-    : adj(nullptr), vertices(vertices > 0 ? vertices : 0) {
-    if (this->vertices > 0) {
-        adj = new Edge*[this->vertices];
-        for (int i = 0; i < this->vertices; ++i) {
+Graph::Graph(int numVertices)
+    : adj(nullptr), vertices(numVertices > 0 ? numVertices : 0) {
+    if (vertices > 0) {
+        adj = new Edge*[vertices];
+        for (int i = 0; i < vertices; ++i) {
             adj[i] = nullptr;
         }
     }
