@@ -91,6 +91,24 @@ void testBadEdgesFixture() {
     CHECK(g.hasEdge(0, 1));
 }
 
+// Plan T4: loading the real records file gives the expected record count.
+void testRealDatasetCounts() {
+    LinkedList list;
+    HashTable hash(79);
+    LoadReport pRep;
+    CHECK(loadPlayers("data/players.csv", list, &hash, pRep));
+    CHECK(pRep.loaded == 39);
+    CHECK(pRep.totalRejected() == 0);
+    CHECK(list.size() == 39);
+    CHECK(list.first()->rec.id == 1);   // file order is kept
+
+    Graph g(list.size());
+    LoadReport eRep;
+    CHECK(loadEdges("data/edges.csv", list, &hash, g, eRep));
+    CHECK(eRep.loaded == 235);
+    CHECK(eRep.totalRejected() == 0);
+}
+
 void testMalformedBomAndQuotedCsv() {
     const char* pPath = "tmp_loader_players.csv";
     const char* ePath = "tmp_loader_edges.csv";
@@ -142,7 +160,8 @@ int main() {
     testTriangleFixture();
     testBadRecordsFixture();
     testBadEdgesFixture();
+    testRealDatasetCounts();
     testMalformedBomAndQuotedCsv();
-    std::cout << "test_loader: 6/6 tests passed\n";
+    std::cout << "test_loader: 7/7 tests passed\n";
     return 0;
 }

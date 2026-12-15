@@ -127,11 +127,11 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 
 ```powershell
 .\build\test_linkedlist.exe    # 4/4 checks
-.\build\test_hashtable.exe     # 5/5 checks (incl. forced collision & auto-resize)
+.\build\test_hashtable.exe     # 6/6 checks (incl. forced collision & auto-resize)
 .\build\test_queue.exe         # 4/4 checks
-.\build\test_graph.exe         # 7/7 checks (incl. 200k-node iterative DFS & 30k-edge star)
-.\build\test_heap.exe          # 5/5 checks
-.\build\test_loader.exe        # 6/6 checks
+.\build\test_graph.exe         # 9/9 checks (incl. hand-computed BFS set, isolated vertex, 200k-node DFS)
+.\build\test_heap.exe          # 6/6 checks (incl. hand-computed Top-5)
+.\build\test_loader.exe        # 7/7 checks (incl. real dataset counts)
 .\build\test_edge_cases.exe    # the 5 required edge cases (handout §9), end-to-end
 .\build\integration_test.exe   # End-to-end checks against data/ and expected_answers.txt
 ```
@@ -147,14 +147,28 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 ```
 
 **Interactive menu options:**
-1. Look up player by ID (`HashTable` vs `LinkedList` pointer check)
-2. Forced hash collision demo (`HashTable(tableSize = 3)`)
-3. Reachable players from a starting ID (BFS order + DFS order)
-4. Shortest chain between two player IDs (`Graph::shortestChain`, BFS parent pointers)
-5. Top-`K` most-capped ODI players (`MaxHeap::topK`)
-6. Validation demo (`data/fixtures/bad_records` & `bad_edges`)
-7. Run full 5-minute demo
+1. List all players (`LinkedList` traversal)
+2. Look up player by ID (`HashTable` vs `LinkedList` pointer check)
+3. Forced hash collision demo (`HashTable(tableSize = 3)`, prints each bucket)
+4. Reachable players from a starting ID (BFS order + DFS order)
+5. Shortest chain between two player IDs (`Graph::shortestChain`, BFS parent pointers)
+6. Top-`K` most-capped ODI players (`MaxHeap::topK`)
+7. Validation demo (`data/fixtures/bad_records` & `bad_edges`)
+8. Run full 5-minute demo
 0. Exit
+
+**5-minute demo script (project plan §8):**
+
+| Step | Shows | Role |
+|---|---|---|
+| 1 | Load `players.csv` + `edges.csv`, then `bad_records` / `bad_edges`; each rejection is reported | 2 |
+| 2 | The list holds all 39 players; a lookup by ID through the hash returns the same node as the list | 1, 2 |
+| 3 | Forced collision in `HashTable(3)`: IDs 1, 4, 7, 10 in bucket 1, all retrievable | 2 |
+| 4 | Top-5 most-capped players | 3 |
+| 5 | BFS reachable set from Babar Azam (7), shortest chain 7 → 35, and 7 → 37 unreachable | 4 |
+| 6 | Test suite under the sanitizer build: `powershell -ExecutionPolicy Bypass -File scripts/verify.ps1 -Sanitize -SkipDemo` | 5 |
+
+Steps 1–5 are `cricket.exe --demo` (or menu option 8).
 
 ---
 
@@ -201,16 +215,17 @@ Cricket-Network-DSA/
 ├── tests/
 │   ├── check.h                     # CHECK macro (never compiled out, prints failing expression)
 │   ├── test_linkedlist.cpp         # 4 unit tests
-│   ├── test_hashtable.cpp          # 5 unit tests (incl. forced collision & auto-resize)
+│   ├── test_hashtable.cpp          # 6 unit tests (incl. forced collision & auto-resize)
 │   ├── test_queue.cpp              # 4 unit tests
-│   ├── test_graph.cpp              # 7 unit tests (incl. 200k-node DFS & 30k-edge star)
-│   ├── test_heap.cpp               # 5 unit tests (incl. tie-break & non-destructive topK)
-│   ├── test_loader.cpp             # 6 fixture & malformed/BOM/quoted CSV tests
+│   ├── test_graph.cpp              # 9 unit tests (incl. hand-computed BFS, isolated vertex, 200k-node DFS)
+│   ├── test_heap.cpp               # 6 unit tests (incl. hand Top-5, tie-break, non-destructive topK)
+│   ├── test_loader.cpp             # 7 tests: fixtures, real dataset counts, malformed/BOM/quoted CSV
 │   ├── test_edge_cases.cpp         # the 5 required §9 edge cases across all components
 │   └── integration_test.cpp        # End-to-end verification on real dataset
 └── tools/
-    ├── generate_data.cpp           # Synthetic CSV generator (N = 1000..16000)
-    └── benchmark.cpp               # HashTable vs LinkedList lookup timing comparison
+    ├── synthetic.h                 # The one synthetic-record generator (shared)
+    ├── generate_data.cpp           # Writes N synthetic records as CSV
+    └── benchmark.cpp               # 10,000 near-worst-case lookups: hash vs list scan, N = 1000..16000
 ```
 
 ---
@@ -218,7 +233,7 @@ Cricket-Network-DSA/
 ## Coding Conventions
 
 - **Standard & warnings:** C++17 compiled with `-std=c++17 -Wall -Wextra` (zero warnings; also clean under `-Wpedantic -Wshadow`), plus `-fsanitize=address,undefined` on Linux/WSL.
-- **Tests:** every component owner writes unit tests for their own code using `CHECK(...)` from `tests/check.h`; each check states its known expected value.
+- **Tests:** every component owner writes unit tests for their own code using `CHECK(...)` from `tests/check.h`; each check states its known expected value. The project plan's tests T1–T17 are labelled `Plan Tn` in the test sources (map in report §5.1).
 - **No STL containers in Components 1–4:** `std::string` and standard streams (`iostream`, `fstream`, `sstream`) are allowed; `vector`, `list`, `forward_list`, `deque`, `stack`, `queue`, `priority_queue`, `map`, `multimap`, `unordered_map`, `unordered_multimap`, `set`, `multiset`, `unordered_set`, `unordered_multiset`, `array`, `bitset`, `valarray`, `flat_map`, `flat_set`, and `span` are all blocked by `stl-check` inside `src/`.
 - **Naming & formatting:** `PascalCase` for class files/names (`LinkedList.h`/`.cpp`), lowercase `record.h` for the shared struct, `camelCase` for methods and variables, `ALL_CAPS` `#ifndef` header guards, and 4-space indentation.
 - **Memory hygiene:** Raw pointers only; every `new` / `new[]` is paired with `delete` / `delete[]` in the owning destructor or local scope. Never commit binaries or `build/`.

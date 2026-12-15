@@ -1,6 +1,14 @@
-// Role 2: times the same fixed batch of lookups on the hash table and on a
-// linear list scan, for each N. Build WITHOUT sanitizers at -O2 (make bench),
-// repeat each size and report the median. Uses std::chrono.
+// Role 2: the ONE required timing comparison (handout section 8):
+// hash-table lookup vs. linear scan of the linked list, at 5 sizes.
+//
+// Method (project plan section 7):
+//   * N = 1000, 2000, 4000, 8000, 16000 synthetic records (tools/synthetic.h,
+//     the same generator as tools/generate_data.cpp), inserted into the list and
+//     indexed by a hash table whose size is a prime > 2N (load factor <= 0.5).
+//   * A fixed batch of 10,000 lookups of IDs from the LAST 10% of the list, so
+//     the list scan is close to its worst case.
+//   * std::chrono::steady_clock, 7 runs per size, median reported in ms.
+//   * Build WITHOUT sanitizers at -O2 (make bench / verify.ps1 -Bench).
 #include <chrono>
 #include <cstdint>
 #include <iomanip>
@@ -8,19 +16,31 @@
 #include <string>
 #include "../src/LinkedList.h"
 #include "../src/HashTable.h"
+#include "synthetic.h"
 
 namespace {
 
-int pickTableSize(int n) {
-    // Prime numbers > 2*N so load factor stays <= 0.5
-    if (n <= 1000) return 2003;
-    if (n <= 2000) return 4001;
-    if (n <= 4000) return 8009;
-    if (n <= 8000) return 16001;
-    return 32003;
+bool isPrime(int x) {
+    if (x < 2) {
+        return false;
+    }
+    for (int d = 2; d <= x / d; ++d) {
+        if (x % d == 0) {
+            return false;
+        }
+    }
+    return true;
 }
 
-void sortDoubles(double* arr, int count) {
+int primeAbove(int x) {
+    int p = x + 1;
+    while (!isPrime(p)) {
+        ++p;
+    }
+    return p;
+}
+
+void sortDoubles(double* arr, int count) {   // insertion sort, for the median
     for (int i = 1; i < count; ++i) {
         double key = arr[i];
         int j = i - 1;
@@ -32,94 +52,72 @@ void sortDoubles(double* arr, int count) {
     }
 }
 
+double msSince(std::chrono::steady_clock::time_point t0) {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
+        .count();
+}
+
 }  // namespace
 
 int main() {
     const int sizes[5] = {1000, 2000, 4000, 8000, 16000};
-    const int numQueries = 2000;
-    const int trials = 7;
+    const int numQueries = 10000;
+    const int runs = 7;
+    volatile std::uintptr_t sink = 0;   // stops the compiler deleting the loops
 
-    volatile std::uintptr_t sink = 0;
-
-    std::cout << "Hash Table vs Linear List Scan Benchmark (" << numQueries
-              << " lookups/trial, median of " << trials << " trials)\n";
-    std::cout << std::left << std::setw(8) << "N"
-              << std::right << std::setw(14) << "TableSize"
-              << std::setw(16) << "Hash (us)"
-              << std::setw(16) << "List (us)"
-              << std::setw(14) << "Speedup\n";
-    std::cout << std::string(68, '-') << "\n";
+    std::cout << "Hash lookup vs linked-list scan: " << numQueries
+              << " lookups of IDs in the last 10% of the list, median of " << runs
+              << " runs (-O2, no sanitizers)\n";
+    std::cout << std::left << std::setw(8) << "N" << std::right << std::setw(11) << "TableSize"
+              << std::setw(16) << "List scan (ms)" << std::setw(18) << "Hash lookup (ms)"
+              << std::setw(12) << "Ratio" << "\n";
+    std::cout << std::string(65, '-') << "\n";
 
     for (int s = 0; s < 5; ++s) {
         int n = sizes[s];
-        int tableSize = pickTableSize(n);
-
+        int tableSize = primeAbove(2 * n);
         LinkedList list;
         HashTable hash(tableSize);
-        int* ids = new int[n];
-
-        for (int i = 0; i < n; ++i) {
-            int id = (i + 1) * 7 + 3;
-            ids[i] = id;
-            Record r{id, "Synthetic", "Testland", "Batter", 10 + (i % 300), 500, 30.0, 5};
-            Node* node = list.insertTail(r);
-            hash.insert(node);
+        for (int i = 1; i <= n; ++i) {
+            hash.insert(list.insertTail(syntheticRecord(i)));
         }
 
-        // Fixed batch of 2000 queries: 80% hits spread evenly across list, 20% misses
+        // Query IDs cycle through records (0.9N, N] in the list.
+        int tailStart = n - n / 10 + 1;
+        int tailLen = n - tailStart + 1;
         int* queries = new int[numQueries];
         for (int q = 0; q < numQueries; ++q) {
-            if (q % 5 == 4) {
-                queries[q] = 99999900 + q;  // missing ID
-            } else {
-                int idx = static_cast<int>((static_cast<long long>(q) * 7919) % n);
-                queries[q] = ids[idx];
-            }
+            queries[q] = syntheticId(tailStart + (q * 37) % tailLen);
         }
 
-        double hashTimes[trials];
-        double listTimes[trials];
-
-        for (int t = 0; t < trials; ++t) {
-            auto h0 = std::chrono::steady_clock::now();
-            std::uintptr_t hAcc = 0;
+        double listMs[runs];
+        double hashMs[runs];
+        for (int r = 0; r < runs; ++r) {
+            std::uintptr_t acc = 0;
+            auto t0 = std::chrono::steady_clock::now();
             for (int q = 0; q < numQueries; ++q) {
-                Node* res = hash.find(queries[q]);
-                hAcc += reinterpret_cast<std::uintptr_t>(res);
+                acc += reinterpret_cast<std::uintptr_t>(list.findById(queries[q]));
             }
-            auto h1 = std::chrono::steady_clock::now();
-            sink = sink ^ hAcc;
-            hashTimes[t] = std::chrono::duration<double, std::micro>(h1 - h0).count();
+            listMs[r] = msSince(t0);
 
-            auto l0 = std::chrono::steady_clock::now();
-            std::uintptr_t lAcc = 0;
+            t0 = std::chrono::steady_clock::now();
             for (int q = 0; q < numQueries; ++q) {
-                Node* res = list.findById(queries[q]);
-                lAcc += reinterpret_cast<std::uintptr_t>(res);
+                acc += reinterpret_cast<std::uintptr_t>(hash.find(queries[q]));
             }
-            auto l1 = std::chrono::steady_clock::now();
-            sink = sink ^ lAcc;
-            listTimes[t] = std::chrono::duration<double, std::micro>(l1 - l0).count();
+            hashMs[r] = msSince(t0);
+            sink = sink ^ acc;
         }
+        sortDoubles(listMs, runs);
+        sortDoubles(hashMs, runs);
+        double listMed = listMs[runs / 2];
+        double hashMed = hashMs[runs / 2];
 
-        sortDoubles(hashTimes, trials);
-        sortDoubles(listTimes, trials);
-
-        double hashMed = hashTimes[trials / 2];
-        double listMed = listTimes[trials / 2];
-        double speedup = (hashMed > 0.0) ? (listMed / hashMed) : 0.0;
-
-        std::cout << std::left << std::setw(8) << n
-                  << std::right << std::setw(14) << tableSize
-                  << std::fixed << std::setprecision(2)
-                  << std::setw(16) << hashMed
-                  << std::setw(16) << listMed
-                  << std::setw(13) << speedup << "x\n";
-
+        std::cout << std::left << std::setw(8) << n << std::right << std::setw(11) << tableSize
+                  << std::fixed << std::setprecision(3) << std::setw(16) << listMed
+                  << std::setw(18) << hashMed << std::setprecision(0) << std::setw(11)
+                  << (hashMed > 0.0 ? listMed / hashMed : 0.0) << "x\n";
         delete[] queries;
-        delete[] ids;
     }
-
     (void)sink;
     return 0;
 }

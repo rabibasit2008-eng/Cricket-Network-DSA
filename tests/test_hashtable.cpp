@@ -16,6 +16,19 @@ void testEmptyTable() {
     CHECK(ht.insert(nullptr) == false);
 }
 
+// Plan T5: insert then find returns the very same node the list holds.
+void testInsertThenFindSameNodeAsList() {
+    LinkedList list;
+    Node* a = list.insertTail(makeRec(22, "Sachin"));
+    Node* b = list.insertTail(makeRec(7, "Babar"));
+    HashTable ht(11);
+    CHECK(ht.insert(a) && ht.insert(b));
+    CHECK(ht.find(22) == list.findById(22));
+    CHECK(ht.find(7) == list.findById(7));
+    CHECK(ht.find(7)->rec.name == "Babar");
+}
+
+// Plan T8: IDs forced into one bucket (tableSize 3) are all found.
 void testForcedCollision() {
     LinkedList list;
     Node* n1 = list.insertTail(makeRec(1, "One"));
@@ -35,6 +48,7 @@ void testForcedCollision() {
     CHECK(ht.find(4)->rec.name == "Four");
 }
 
+// Plan T6: inserting a duplicate ID returns false and size is unchanged.
 void testDuplicateInsertRejected() {
     LinkedList list;
     Node* n1 = list.insertTail(makeRec(7, "Original"));
@@ -47,6 +61,7 @@ void testDuplicateInsertRejected() {
     CHECK(ht.find(7) == n1);
 }
 
+// Plan T7: find on a missing ID returns null (collided bucket and empty bucket).
 void testMissingId() {
     LinkedList list;
     Node* n1 = list.insertTail(makeRec(1, "One"));
@@ -80,10 +95,11 @@ void testAutoResizePreservesAllKeys() {
 
 int main() {
     testEmptyTable();
+    testInsertThenFindSameNodeAsList();
     testForcedCollision();
     testDuplicateInsertRejected();
     testMissingId();
     testAutoResizePreservesAllKeys();
-    std::cout << "test_hashtable: 5/5 tests passed\n";
+    std::cout << "test_hashtable: 6/6 tests passed\n";
     return 0;
 }

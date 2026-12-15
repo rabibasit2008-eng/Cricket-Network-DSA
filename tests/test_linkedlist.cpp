@@ -15,6 +15,7 @@ void testEmptyList() {
     CHECK(list.findById(1) == nullptr);
 }
 
+// Plan T2: findById on an existing ID returns the right record.
 void testSingleRecord() {
     LinkedList list;
     Node* n = list.insertTail(makeRec(10, "Player A", 50));
@@ -27,6 +28,7 @@ void testSingleRecord() {
     CHECK(list.findById(10)->rec.name == "Player A");
 }
 
+// Plan T1: insert 3 records -> size is 3 and traversal order is insertion order.
 void testMultipleInsertsAndTraversal() {
     LinkedList list;
     Node* n0 = list.insertTail(makeRec(5, "P5", 10));
@@ -43,6 +45,7 @@ void testMultipleInsertsAndTraversal() {
     CHECK(list.findById(3) == n2);
 }
 
+// Plan T3: findById on a missing ID returns null.
 void testMissingIdReturnsNull() {
     LinkedList list;
     list.insertTail(makeRec(1, "A", 10));

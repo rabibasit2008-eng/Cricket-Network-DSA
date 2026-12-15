@@ -19,6 +19,7 @@ void testEmptyHeap() {
     CHECK(h.topK(3, out) == 0);
 }
 
+// Plan T14: extractMax returns the player with the most matches (then the rest in order).
 void testBuildAndExtractOrder() {
     LinkedList list;
     list.insertTail(makeRec(1, "A", 50));
@@ -37,6 +38,7 @@ void testBuildAndExtractOrder() {
     CHECK(h.extractMax() == nullptr);
 }
 
+// Plan T16: equal match counts are ordered by lower id.
 void testTieBreakByLowerId() {
     LinkedList list;
     list.insertTail(makeRec(26, "Murali", 350));
@@ -56,6 +58,7 @@ void testTieBreakByLowerId() {
     CHECK(out[3]->rec.id == 40);
 }
 
+// Plan T17: topK with K larger than the record count returns all records.
 void testTopKClampedToSize() {
     LinkedList list;
     list.insertTail(makeRec(1, "A", 10));
@@ -69,6 +72,28 @@ void testTopKClampedToSize() {
     CHECK(out[0]->rec.id == 2);
     CHECK(out[1]->rec.id == 1);
     CHECK(h.size() == 2);
+}
+
+// Plan T15: Top-5 order equals a hand-computed ranking.
+// Hand ranking of the 7 records below by matches (ties -> lower id):
+// id 22 (463), id 25 (448), id 24 (404), id 37 (356), id 23 (350; beats id 26 on id).
+void testTop5MatchesHandRanking() {
+    LinkedList list;
+    list.insertTail(makeRec(7, "Babar", 142));
+    list.insertTail(makeRec(26, "Murali", 350));
+    list.insertTail(makeRec(22, "Sachin", 463));
+    list.insertTail(makeRec(37, "Wasim", 356));
+    list.insertTail(makeRec(23, "Dhoni", 350));
+    list.insertTail(makeRec(25, "Mahela", 448));
+    list.insertTail(makeRec(24, "Sanga", 404));
+    MaxHeap h(list.size());
+    h.buildFrom(list);
+    Node* out[5];
+    CHECK(h.topK(5, out) == 5);
+    const int expected[5] = {22, 25, 24, 37, 23};
+    for (int i = 0; i < 5; ++i) {
+        CHECK(out[i]->rec.id == expected[i]);
+    }
 }
 
 void testTopKPreservesHeapAndAllowsRepeat() {
@@ -103,8 +128,9 @@ int main() {
     testEmptyHeap();
     testBuildAndExtractOrder();
     testTieBreakByLowerId();
+    testTop5MatchesHandRanking();
     testTopKClampedToSize();
     testTopKPreservesHeapAndAllowsRepeat();
-    std::cout << "test_heap: 5/5 tests passed\n";
+    std::cout << "test_heap: 6/6 tests passed\n";
     return 0;
 }

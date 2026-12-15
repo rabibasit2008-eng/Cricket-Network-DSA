@@ -74,6 +74,13 @@ int main() {
     // DFS visits the exact same connected component
     CHECK(graph.dfs(babar->index, order) == 36);
 
+    // Isolated real players reach only themselves (plan T10 on the real data)
+    for (int id = 37; id <= 39; ++id) {
+        Node* iso = hash.find(id);
+        CHECK(iso != nullptr);
+        CHECK(graph.bfs(iso->index, order) == 1 && order[0] == iso->index);
+    }
+
     // 4. Shortest chain: Babar Azam (7) to Kane Williamson (35) = 5 links (6 nodes)
     Node* kane = hash.find(35);
     CHECK(kane != nullptr);

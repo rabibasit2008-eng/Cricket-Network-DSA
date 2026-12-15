@@ -47,25 +47,26 @@ CSV files --> CSVLoader (validation) --> LinkedList (sole owner of Nodes)
 
 ---
 
-## Slide 5 — Hash vs. List Benchmark (`-O2`, No Sanitizers)
-2,000 lookups per trial (80% hits, 20% misses), median of 7 trials:
+## Slide 5 — Hash vs. List Timing (`-O2`, No Sanitizers)
+10,000 lookups of IDs in the last 10% of the list (near worst case), median of 7 runs:
 
-| N | Hash (µs) | List (µs) | Speed-up |
+| N | List scan (ms) | Hash (ms) | Ratio |
 |---:|---:|---:|---:|
-| 1,000 | 22.2 | 5,172.1 | 233× |
-| 2,000 | 29.8 | 10,019.8 | 336× |
-| 4,000 | 70.0 | 23,251.1 | 332× |
-| 8,000 | 52.4 | 42,387.1 | 809× |
-| 16,000 | 67.5 | 124,128.1 | 1,839× |
+| 1,000 | 30.2 | 0.021 | 1,457× |
+| 2,000 | 60.5 | 0.023 | 2,676× |
+| 4,000 | 115.3 | 0.028 | 4,177× |
+| 8,000 | 232.1 | 0.034 | 6,805× |
+| 16,000 | 1,143.6 | 0.055 | 20,831× |
 
-- List time roughly doubles when N doubles: $\Theta(n)$. Hash time stays flat: $\Theta(1)$ average.
+- The list doubles with N (×2.0, ×1.9, ×2.0): $\Theta(n)$. The jump at 16,000 is a cache effect.
+- The hash stays at a few ns per lookup: $\Theta(1)$ average.
 
 ---
 
-## Slide 6 — Validation, Testing & Demo Order
-1. **Validation:** `bad_records` (1 duplicate ID) and `bad_edges` (1 unknown ID, 1 self-loop, 1 repeated edge), all rejected and reported.
-2. **Hash vs. list lookup:** ID 7 (Babar Azam), same `Node*` address.
-3. **Forced collision:** `HashTable(3)` with IDs 1, 4, 7, 10 all in bucket 1; all found; duplicate rejected.
-4. **Top-5 leaderboard:** Sachin (463), Mahela (448), Sangakkara (404), Wasim (356), Dhoni (350, beats Muralitharan's 350 by lower ID).
-5. **BFS/DFS and shortest chain:** 36 reachable from Babar Azam; 5-link chain to Kane Williamson; Wasim Akram unreachable.
-6. **Tests:** 8 suites, including the 5 required edge cases and the integration test, all passing; ASan + UBSan + LSan clean (WSL); `stl-check: clean`.
+## Slide 6 — Demo Script (5 minutes)
+1. **Load + validation (Role 2):** `bad_records` (1 duplicate ID), `bad_edges` (1 unknown ID, 1 self-loop, 1 repeated edge), each rejected and reported.
+2. **Store + lookup (Roles 1, 2):** list all 39 players; ID 7 (Babar Azam) via the hash returns the same `Node*` as the list.
+3. **Forced collision (Role 2):** `HashTable(3)`, IDs 1, 4, 7, 10 in bucket 1, all found; duplicate rejected.
+4. **Top-5 (Role 3):** Sachin 463, Mahela 448, Sangakkara 404, Wasim 356, Dhoni 350 (beats Muralitharan's 350 on lower ID).
+5. **Graph (Role 4):** 36 reachable from Babar Azam; 5-link chain to Kane Williamson; Wasim Akram unreachable.
+6. **Tests (Role 5):** `verify.ps1 -Sanitize`: 8 suites (plan T1–T17, the 5 edge cases, the integration test) pass with ASan + UBSan + LSan clean; `stl-check: clean`.

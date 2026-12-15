@@ -74,6 +74,14 @@ void buildIndexMap(const LinkedList& list, Node** byIndex, int n) {
     }
 }
 
+// Plan demo step 2: traverse the primary store (Component 1) and show every record.
+void runListAll(const LinkedList& list) {
+    std::cout << "\n[LinkedList] " << list.size() << " players in the store (insertion order):\n";
+    for (Node* cur = list.first(); cur != nullptr; cur = cur->next) {
+        printPlayer(cur->rec);
+    }
+}
+
 void runLookup(const LinkedList& list, const HashTable& hash, int id) {
     Node* h = hash.find(id);
     Node* l = list.findById(id);
@@ -252,6 +260,7 @@ void runValidationDemo() {
 void runFullDemo(const LinkedList& list, const HashTable& hash, const Graph& g, Node** byIndex) {
     std::cout << "=== Six Degrees of Cricket: 5-Minute Demo ===\n";
     runValidationDemo();
+    runListAll(list);
     runLookup(list, hash, 7);
     runForcedCollisionDemo(list);
     runTopK(list, 5);
@@ -324,13 +333,14 @@ int main(int argc, char** argv) {
 
     while (true) {
         std::cout << "\n=== Six Degrees of Cricket ===\n"
-                  << "1. Look up player by ID (HashTable vs LinkedList)\n"
-                  << "2. Forced hash collision demo\n"
-                  << "3. Reachable players (BFS & DFS)\n"
-                  << "4. Shortest chain between two players\n"
-                  << "5. Top-K most-capped ODI players (MaxHeap)\n"
-                  << "6. Validation demo (bad_records & bad_edges)\n"
-                  << "7. Run full 5-minute demo\n"
+                  << "1. List all players (LinkedList traversal)\n"
+                  << "2. Look up player by ID (HashTable vs LinkedList)\n"
+                  << "3. Forced hash collision demo\n"
+                  << "4. Reachable players (BFS & DFS)\n"
+                  << "5. Shortest chain between two players\n"
+                  << "6. Top-K most-capped ODI players (MaxHeap)\n"
+                  << "7. Validation demo (bad_records & bad_edges)\n"
+                  << "8. Run full 5-minute demo\n"
                   << "0. Exit\n";
         int choice = -1;
         if (!ask("Choice: ", &choice, 1)) {
@@ -342,30 +352,32 @@ int main(int argc, char** argv) {
         if (choice == 0) {
             break;
         } else if (choice == 1) {
+            runListAll(list);
+        } else if (choice == 2) {
             int id = 0;
             if (ask("Enter player ID: ", &id, 1)) {
                 runLookup(list, hash, id);
             }
-        } else if (choice == 2) {
-            runForcedCollisionDemo(list);
         } else if (choice == 3) {
+            runForcedCollisionDemo(list);
+        } else if (choice == 4) {
             int id = 0;
             if (ask("Enter starting player ID: ", &id, 1)) {
                 runReachability(hash, graph, byIndex, id);
             }
-        } else if (choice == 4) {
+        } else if (choice == 5) {
             int ids[2] = {0, 0};
             if (ask("Enter source player ID and target player ID: ", ids, 2)) {
                 runShortestChain(hash, graph, byIndex, ids[0], ids[1]);
             }
-        } else if (choice == 5) {
+        } else if (choice == 6) {
             int k = 5;
             if (ask("Enter K (e.g. 5): ", &k, 1)) {
                 runTopK(list, k);
             }
-        } else if (choice == 6) {
-            runValidationDemo();
         } else if (choice == 7) {
+            runValidationDemo();
+        } else if (choice == 8) {
             runFullDemo(list, hash, graph, byIndex);
         } else {
             std::cout << "Unknown option.\n";
