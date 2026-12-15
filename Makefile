@@ -1,10 +1,13 @@
 CXX      := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -g -fsanitize=address,undefined
+CXXFLAGS := -std=c++17 -Wall -Wextra -g -fsanitize=address,undefined -fno-sanitize-recover=all
 LIB      := $(filter-out src/main.cpp,$(wildcard src/*.cpp))
 HDR      := $(wildcard src/*.h)
-TESTS    := test_linkedlist test_hashtable test_graph test_queue test_heap test_loader integration_test
+TESTS    := test_linkedlist test_hashtable test_queue test_graph test_heap test_loader test_edge_cases integration_test
 
-.PHONY: build test stl-check bench clean
+.PHONY: all build test stl-check bench demo clean
+
+# full self-check (handout section 12, item 1 and 3): STL check, sanitizer build, all tests, demo
+all: stl-check build test demo
 
 build: cricket
 
@@ -12,12 +15,18 @@ cricket: $(wildcard src/*.cpp) $(HDR)
 	$(CXX) $(CXXFLAGS) src/*.cpp -o cricket
 
 # every test links all of src/ except main.cpp (only one main per binary)
-build/%: tests/%.cpp $(LIB) $(HDR)
+build/%: tests/%.cpp tests/check.h $(LIB) $(HDR)
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) $< $(LIB) -o $@
 
 test: $(addprefix build/,$(TESTS))
 	@for t in $(TESTS); do echo "== $$t"; ./build/$$t || exit 1; done
+	@echo "All $(words $(TESTS)) test suites passed."
+
+# CSVLoader reports rejected rows on stderr by design; ASan/UBSan/LSan reports also
+# go to stderr, so stderr is never hidden. Any sanitizer error makes the exit code non-zero.
+demo: cricket
+	./cricket --demo > /dev/null && echo "demo: exit 0"
 
 STL_TYPES := vector|list|forward_list|deque|stack|queue|priority_queue|map|multimap|unordered_map|unordered_multimap|set|multiset|unordered_set|unordered_multiset|array|bitset|valarray|flat_map|flat_set|span
 STL_HDRS  := vector|list|forward_list|deque|stack|queue|map|unordered_map|set|unordered_set|array|bitset|valarray|flat_map|flat_set|span

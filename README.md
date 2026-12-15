@@ -33,6 +33,15 @@
 
 **Edge Definition:** An undirected, unweighted edge joins two players if they appeared in the same listed match. Self-loops are rejected, and repeated edges between the same pair are reported and skipped on load.
 
+**Input files (handout §6):**
+
+| File | Header / columns |
+|---|---|
+| `data/players.csv` | `id,name,country,role,odiMatches,odiRuns,battingAvg,odiWickets` (same order as `src/record.h`) |
+| `data/edges.csv` | `source_id,target_id[,weight]` (weight optional and ignored: unweighted graph) |
+
+On load, the program **rejects and reports** (on stderr, with line numbers, and as counts in the summary) duplicate record IDs, edges to unknown IDs, self-loops, repeated edges and malformed rows.
+
 ---
 
 ## Team & Roles
@@ -89,29 +98,30 @@ data/edges.csv   ─┘                                  │
 
 ## Quick Start (Build, Test & Demo)
 
-Run all commands from the repository root (`cricket-network`).
+Run all commands from the repository root (the folder containing this README).
 
 ### Windows (PowerShell + `g++`)
 
 ```powershell
-# Run STL check, compile cricket.exe + all 7 test suites, and run --demo
+# STL check, -Wall -Wextra -Werror build of cricket.exe + all 8 test suites, and --demo
 powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
 
-# Also build and run the -O2 HashTable vs LinkedList timing benchmark
-powershell -ExecutionPolicy Bypass -File scripts/verify.ps1 -Bench
+# Everything: also the ASan/UBSan/LSan build + tests in WSL, and the -O2 timing benchmark
+powershell -ExecutionPolicy Bypass -File scripts/verify.ps1 -Sanitize -Bench
 ```
 
 ### Linux / WSL / MSYS2 (`make`)
 
 ```bash
+make all         # stl-check + sanitizer build + all 8 test suites + --demo (the full self-check)
 make stl-check   # Must print only: stl-check: clean
-make build       # Sanitizer build (-Wall -Wextra -fsanitize=address,undefined) -> ./cricket
-make test        # Build and run all 7 unit/integration test suites with sanitizers
+make build       # -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -> ./cricket
+make test        # Build and run all 8 test suites with sanitizers (any ASan/UBSan/LSan error fails)
 make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/benchmark
 ./build/benchmark
 ```
 
-> **Note:** On Windows MinGW-W64 (`g++ 16.1.0`), `libasan`/`libubsan` are not bundled, so `scripts/verify.ps1` compiles with `-std=c++17 -Wall -Wextra -g` (zero warnings) while `Makefile` retains `-fsanitize=address,undefined` for Linux/WSL verification.
+> **Note:** MinGW-W64 on Windows does not ship `libasan`/`libubsan`, so the native Windows build uses `-Wall -Wextra -Werror`, and `verify.ps1 -Sanitize` runs the Makefile's sanitizer pipeline inside WSL (Ubuntu) on a scratch copy of the repo. Last result: 8/8 suites and `--demo` pass with no ASan, UBSan or LeakSanitizer reports.
 
 ### Running Individual Executables (after building)
 
@@ -122,6 +132,7 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 .\build\test_graph.exe         # 7/7 checks (incl. 200k-node iterative DFS & 30k-edge star)
 .\build\test_heap.exe          # 5/5 checks
 .\build\test_loader.exe        # 6/6 checks
+.\build\test_edge_cases.exe    # the 5 required edge cases (handout §9), end-to-end
 .\build\integration_test.exe   # End-to-end checks against data/ and expected_answers.txt
 ```
 
@@ -138,8 +149,8 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 **Interactive menu options:**
 1. Look up player by ID (`HashTable` vs `LinkedList` pointer check)
 2. Forced hash collision demo (`HashTable(tableSize = 3)`)
-3. Reachable players from a starting ID (`BFS` list + `DFS` count)
-4. Shortest chain between two player IDs (`Graph::shortestChain`)
+3. Reachable players from a starting ID (BFS order + DFS order)
+4. Shortest chain between two player IDs (`Graph::shortestChain`, BFS parent pointers)
 5. Top-`K` most-capped ODI players (`MaxHeap::topK`)
 6. Validation demo (`data/fixtures/bad_records` & `bad_edges`)
 7. Run full 5-minute demo
@@ -151,11 +162,11 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 
 | Component | Operation | Best | Average | Worst |
 |---|---|---|---|---|
-| **LinkedList** | `insertTail` / `findById` | `Θ(1)` / `Ω(1)` | `Θ(1)` / `Θ(n)` | `Θ(1)` / `O(n)` |
-| **HashTable** | `insert` & `find` (`id % tableSize`) | `Ω(1)` | `Θ(1)` | `O(n)` |
-| **Graph** | `bfs` / `dfs` / `shortestChain` | `O(V + E)` | `O(V + E)` | `O(V + E)` |
-| **Graph** | `hasEdge` / `addEdge` | `Ω(1)` | `Θ(min(deg(a), deg(b)))` | `O(min(deg(a), deg(b)))` |
-| **MaxHeap** | `buildFrom` / `extractMax` / `topK` | `Θ(n)` / `Ω(1)` / `O(n + K log n)` | `Θ(n)` / `O(log n)` / `O(n + K log n)` | `Θ(n)` / `O(log n)` / `O(n + K log n)` |
+| **LinkedList** | `insertTail` / `findById` | `Θ(1)` / `Θ(1)` | `Θ(1)` / `Θ(n)` | `Θ(1)` / `Θ(n)` |
+| **HashTable** | `insert` & `find` (`id % tableSize`) | `Θ(1)` | `Θ(1 + α)` | `Θ(n)` (all keys in one chain) |
+| **Graph** | `bfs` / `dfs` / `shortestChain` | `Θ(V)` | `Θ(V + E)` | `Θ(V + E)` |
+| **Graph** | `hasEdge` / `addEdge` | `Θ(1)` | `Θ(min(deg(a), deg(b)))` | `Θ(min(deg(a), deg(b)))` |
+| **MaxHeap** | `buildFrom` / `extractMax` / `topK` | `Θ(n)` / `Θ(1)` / `Θ(n)` | `Θ(n)` / `Θ(log n)` / `Θ(n + K log n)` | `Θ(n)` / `Θ(log n)` / `Θ(n + K log n)` |
 
 See [docs/report/report.md](docs/report/report.md) for full justifications, alternative trade-offs, and `-O2` empirical benchmark results (`1,000` to `16,000` records).
 
@@ -164,12 +175,12 @@ See [docs/report/report.md](docs/report/report.md) for full justifications, alte
 ## Repository Layout
 
 ```text
-cricket-network/
+Cricket-Network-DSA/
 ├── Makefile                        # Linux/WSL build, sanitizer tests, stl-check, bench
 ├── README.md                       # Project guide and coding conventions
 ├── data/
 │   ├── players.csv                 # 39 real cricketers (columns follow src/record.h)
-│   ├── edges.csv                   # 235 undirected match edges
+│   ├── edges.csv                   # 235 undirected match edges (source_id,target_id)
 │   └── fixtures/                   # 5 synthetic test sets (empty, single, triangle, bad_records, bad_edges)
 ├── docs/
 │   ├── CHECKLIST.md                # Requirement & submission status tracker
@@ -177,7 +188,7 @@ cricket-network/
 │   ├── report/report.md            # Design report, complexity, benchmark & attribution
 │   └── slides/slides.md            # Presentation outline for demo/viva
 ├── scripts/
-│   └── verify.ps1                  # One-command Windows build, STL check, test & demo runner
+│   └── verify.ps1                  # One-command Windows build, STL check, tests, demo (+ -Sanitize via WSL, -Bench)
 ├── src/
 │   ├── record.h                    # Shared Record struct
 │   ├── LinkedList.h / .cpp         # Component 1: primary record store
@@ -188,12 +199,14 @@ cricket-network/
 │   ├── MaxHeap.h / .cpp            # Component 4 (Track A): bottom-up max-heap of Node*
 │   └── main.cpp                    # CLI menu & --demo driver
 ├── tests/
+│   ├── check.h                     # CHECK macro (never compiled out, prints failing expression)
 │   ├── test_linkedlist.cpp         # 4 unit tests
 │   ├── test_hashtable.cpp          # 5 unit tests (incl. forced collision & auto-resize)
 │   ├── test_queue.cpp              # 4 unit tests
 │   ├── test_graph.cpp              # 7 unit tests (incl. 200k-node DFS & 30k-edge star)
 │   ├── test_heap.cpp               # 5 unit tests (incl. tie-break & non-destructive topK)
 │   ├── test_loader.cpp             # 6 fixture & malformed/BOM/quoted CSV tests
+│   ├── test_edge_cases.cpp         # the 5 required §9 edge cases across all components
 │   └── integration_test.cpp        # End-to-end verification on real dataset
 └── tools/
     ├── generate_data.cpp           # Synthetic CSV generator (N = 1000..16000)
@@ -204,7 +217,8 @@ cricket-network/
 
 ## Coding Conventions
 
-- **Standard & warnings:** C++17 compiled with `-std=c++17 -Wall -Wextra` (zero warnings, verified clean under `-Wpedantic -Wshadow`).
+- **Standard & warnings:** C++17 compiled with `-std=c++17 -Wall -Wextra` (zero warnings; also clean under `-Wpedantic -Wshadow`), plus `-fsanitize=address,undefined` on Linux/WSL.
+- **Tests:** every component owner writes unit tests for their own code using `CHECK(...)` from `tests/check.h`; each check states its known expected value.
 - **No STL containers in Components 1–4:** `std::string` and standard streams (`iostream`, `fstream`, `sstream`) are allowed; `vector`, `list`, `forward_list`, `deque`, `stack`, `queue`, `priority_queue`, `map`, `multimap`, `unordered_map`, `unordered_multimap`, `set`, `multiset`, `unordered_set`, `unordered_multiset`, `array`, `bitset`, `valarray`, `flat_map`, `flat_set`, and `span` are all blocked by `stl-check` inside `src/`.
 - **Naming & formatting:** `PascalCase` for class files/names (`LinkedList.h`/`.cpp`), lowercase `record.h` for the shared struct, `camelCase` for methods and variables, `ALL_CAPS` `#ifndef` header guards, and 4-space indentation.
 - **Memory hygiene:** Raw pointers only; every `new` / `new[]` is paired with `delete` / `delete[]` in the owning destructor or local scope. Never commit binaries or `build/`.

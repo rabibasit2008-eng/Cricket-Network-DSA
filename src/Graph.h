@@ -19,7 +19,7 @@ public:
     explicit Graph(int vertices);
     ~Graph();
     bool addEdge(int a, int b);                 // false: self-loop, out of range, or repeated
-    bool hasEdge(int a, int b) const;           // O(degree)
+    bool hasEdge(int a, int b) const;           // O(min(deg a, deg b))
     int bfs(int start, int* order) const;       // fills order[], returns count reached
     int dfs(int start, int* order) const;       // same contract as bfs
     int shortestChain(int from, int to, int* path) const;  // nodes on path, or -1 if unreachable

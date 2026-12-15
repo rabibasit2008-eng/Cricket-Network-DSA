@@ -127,8 +127,9 @@ void runForcedCollisionDemo(const LinkedList& list) {
     }
 }
 
-void runReachability(const LinkedList& list, const Graph& g, Node** byIndex, int startId) {
-    Node* start = list.findById(startId);
+// IDs are resolved through the hash index (Component 2), O(1) average.
+void runReachability(const HashTable& hash, const Graph& g, Node** byIndex, int startId) {
+    Node* start = hash.find(startId);
     if (start == nullptr) {
         std::cout << "\n[Reachability] Unknown player ID " << startId << "\n";
         return;
@@ -151,15 +152,21 @@ void runReachability(const LinkedList& list, const Graph& g, Node** byIndex, int
     std::cout << "\n";
 
     int dfsCount = g.dfs(start->index, order);
-    std::cout << "[DFS Reachability] Visited count: " << dfsCount << "\n";
+    std::cout << "[DFS Reachability] " << dfsCount << " players reached, visit order (IDs):\n ";
+    for (int i = 0; i < dfsCount; ++i) {
+        std::cout << " " << byIndex[order[i]]->rec.id;
+    }
+    std::cout << "\n  BFS and DFS reached the same number of players: "
+              << (dfsCount == count ? "YES" : "NO") << "\n";
     delete[] order;
 }
 
-void runShortestChain(const LinkedList& list, const Graph& g, Node** byIndex, int fromId, int toId) {
-    Node* fromNode = list.findById(fromId);
-    Node* toNode = list.findById(toId);
+void runShortestChain(const HashTable& hash, const Graph& g, Node** byIndex, int fromId, int toId) {
+    Node* fromNode = hash.find(fromId);
+    Node* toNode = hash.find(toId);
     if (fromNode == nullptr || toNode == nullptr) {
-        std::cout << "\n[Shortest Chain] Unknown player ID.\n";
+        std::cout << "\n[Shortest Chain] Unknown player ID "
+                  << (fromNode == nullptr ? fromId : toId) << "\n";
         return;
     }
     int n = g.vertexCount();
@@ -248,9 +255,9 @@ void runFullDemo(const LinkedList& list, const HashTable& hash, const Graph& g, 
     runLookup(list, hash, 7);
     runForcedCollisionDemo(list);
     runTopK(list, 5);
-    runReachability(list, g, byIndex, 7);
-    runShortestChain(list, g, byIndex, 7, 35);
-    runShortestChain(list, g, byIndex, 7, 37);
+    runReachability(hash, g, byIndex, 7);
+    runShortestChain(hash, g, byIndex, 7, 35);
+    runShortestChain(hash, g, byIndex, 7, 37);
 }
 
 void printUsage(const char* prog) {
@@ -344,12 +351,12 @@ int main(int argc, char** argv) {
         } else if (choice == 3) {
             int id = 0;
             if (ask("Enter starting player ID: ", &id, 1)) {
-                runReachability(list, graph, byIndex, id);
+                runReachability(hash, graph, byIndex, id);
             }
         } else if (choice == 4) {
             int ids[2] = {0, 0};
             if (ask("Enter source player ID and target player ID: ", ids, 2)) {
-                runShortestChain(list, graph, byIndex, ids[0], ids[1]);
+                runShortestChain(hash, graph, byIndex, ids[0], ids[1]);
             }
         } else if (choice == 5) {
             int k = 5;

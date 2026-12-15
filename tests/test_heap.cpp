@@ -1,4 +1,4 @@
-#include <cassert>
+#include "check.h"
 #include <iostream>
 #include "../src/LinkedList.h"
 #include "../src/MaxHeap.h"
@@ -13,10 +13,10 @@ void testEmptyHeap() {
     LinkedList empty;
     MaxHeap h(4);
     h.buildFrom(empty);
-    assert(h.size() == 0);
-    assert(h.extractMax() == nullptr);
+    CHECK(h.size() == 0);
+    CHECK(h.extractMax() == nullptr);
     Node* out[3];
-    assert(h.topK(3, out) == 0);
+    CHECK(h.topK(3, out) == 0);
 }
 
 void testBuildAndExtractOrder() {
@@ -28,13 +28,13 @@ void testBuildAndExtractOrder() {
 
     MaxHeap h(4);
     h.buildFrom(list);
-    assert(h.size() == 4);
+    CHECK(h.size() == 4);
 
-    assert(h.extractMax()->rec.id == 4);
-    assert(h.extractMax()->rec.id == 2);
-    assert(h.extractMax()->rec.id == 3);
-    assert(h.extractMax()->rec.id == 1);
-    assert(h.extractMax() == nullptr);
+    CHECK(h.extractMax()->rec.id == 4);
+    CHECK(h.extractMax()->rec.id == 2);
+    CHECK(h.extractMax()->rec.id == 3);
+    CHECK(h.extractMax()->rec.id == 1);
+    CHECK(h.extractMax() == nullptr);
 }
 
 void testTieBreakByLowerId() {
@@ -49,11 +49,11 @@ void testTieBreakByLowerId() {
 
     Node* out[4];
     int got = h.topK(4, out);
-    assert(got == 4);
-    assert(out[0]->rec.id == 22);
-    assert(out[1]->rec.id == 23);
-    assert(out[2]->rec.id == 26);
-    assert(out[3]->rec.id == 40);
+    CHECK(got == 4);
+    CHECK(out[0]->rec.id == 22);
+    CHECK(out[1]->rec.id == 23);
+    CHECK(out[2]->rec.id == 26);
+    CHECK(out[3]->rec.id == 40);
 }
 
 void testTopKClampedToSize() {
@@ -65,10 +65,10 @@ void testTopKClampedToSize() {
     h.buildFrom(list);
     Node* out[5];
     int got = h.topK(5, out);
-    assert(got == 2);
-    assert(out[0]->rec.id == 2);
-    assert(out[1]->rec.id == 1);
-    assert(h.size() == 2);
+    CHECK(got == 2);
+    CHECK(out[0]->rec.id == 2);
+    CHECK(out[1]->rec.id == 1);
+    CHECK(h.size() == 2);
 }
 
 void testTopKPreservesHeapAndAllowsRepeat() {
@@ -81,20 +81,20 @@ void testTopKPreservesHeapAndAllowsRepeat() {
     h.buildFrom(list);
 
     Node* out1[2];
-    assert(h.topK(2, out1) == 2);
-    assert(out1[0]->rec.id == 2);
-    assert(out1[1]->rec.id == 3);
-    assert(h.size() == 3);
+    CHECK(h.topK(2, out1) == 2);
+    CHECK(out1[0]->rec.id == 2);
+    CHECK(out1[1]->rec.id == 3);
+    CHECK(h.size() == 3);
 
     Node* out2[2];
-    assert(h.topK(2, out2) == 2);
-    assert(out2[0]->rec.id == 2);
-    assert(out2[1]->rec.id == 3);
+    CHECK(h.topK(2, out2) == 2);
+    CHECK(out2[0]->rec.id == 2);
+    CHECK(out2[1]->rec.id == 3);
 
-    assert(h.extractMax()->rec.id == 2);
-    assert(h.extractMax()->rec.id == 3);
-    assert(h.extractMax()->rec.id == 1);
-    assert(h.size() == 0);
+    CHECK(h.extractMax()->rec.id == 2);
+    CHECK(h.extractMax()->rec.id == 3);
+    CHECK(h.extractMax()->rec.id == 1);
+    CHECK(h.size() == 0);
 }
 
 }  // namespace

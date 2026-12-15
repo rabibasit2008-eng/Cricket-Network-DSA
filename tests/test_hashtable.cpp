@@ -1,4 +1,4 @@
-#include <cassert>
+#include "check.h"
 #include <iostream>
 #include "../src/LinkedList.h"
 #include "../src/HashTable.h"
@@ -11,9 +11,9 @@ Record makeRec(int id, const char* name) {
 
 void testEmptyTable() {
     HashTable ht(7);
-    assert(ht.size() == 0);
-    assert(ht.find(1) == nullptr);
-    assert(ht.insert(nullptr) == false);
+    CHECK(ht.size() == 0);
+    CHECK(ht.find(1) == nullptr);
+    CHECK(ht.insert(nullptr) == false);
 }
 
 void testForcedCollision() {
@@ -24,15 +24,15 @@ void testForcedCollision() {
 
     // All of 1, 4, 7 hash to bucket 1 when tableSize == 3
     HashTable ht(3);
-    assert(ht.insert(n1) == true);
-    assert(ht.insert(n4) == true);
-    assert(ht.insert(n7) == true);
-    assert(ht.size() == 3);
+    CHECK(ht.insert(n1) == true);
+    CHECK(ht.insert(n4) == true);
+    CHECK(ht.insert(n7) == true);
+    CHECK(ht.size() == 3);
 
-    assert(ht.find(1) == n1);
-    assert(ht.find(4) == n4);
-    assert(ht.find(7) == n7);
-    assert(ht.find(4)->rec.name == "Four");
+    CHECK(ht.find(1) == n1);
+    CHECK(ht.find(4) == n4);
+    CHECK(ht.find(7) == n7);
+    CHECK(ht.find(4)->rec.name == "Four");
 }
 
 void testDuplicateInsertRejected() {
@@ -41,10 +41,10 @@ void testDuplicateInsertRejected() {
     Node* n2 = list.insertTail(makeRec(7, "Duplicate"));
 
     HashTable ht(5);
-    assert(ht.insert(n1) == true);
-    assert(ht.insert(n2) == false);
-    assert(ht.size() == 1);
-    assert(ht.find(7) == n1);
+    CHECK(ht.insert(n1) == true);
+    CHECK(ht.insert(n2) == false);
+    CHECK(ht.size() == 1);
+    CHECK(ht.find(7) == n1);
 }
 
 void testMissingId() {
@@ -56,8 +56,8 @@ void testMissingId() {
     ht.insert(n1);
     ht.insert(n4);
 
-    assert(ht.find(10) == nullptr);  // same collided bucket 1, absent
-    assert(ht.find(2) == nullptr);   // empty bucket 2, absent
+    CHECK(ht.find(10) == nullptr);  // same collided bucket 1, absent
+    CHECK(ht.find(2) == nullptr);   // empty bucket 2, absent
 }
 
 void testAutoResizePreservesAllKeys() {
@@ -66,13 +66,13 @@ void testAutoResizePreservesAllKeys() {
     const int n = 1000;
     for (int i = 1; i <= n; ++i) {
         Node* node = list.insertTail(makeRec(i * 13 + 5, "Player"));
-        assert(ht.insert(node) == true);
+        CHECK(ht.insert(node) == true);
     }
-    assert(ht.size() == n);
-    assert(ht.bucketCount() > 7);
-    assert(ht.insert(list.first()) == false);  // duplicate still rejected after rehash
+    CHECK(ht.size() == n);
+    CHECK(ht.bucketCount() > 7);
+    CHECK(ht.insert(list.first()) == false);  // duplicate still rejected after rehash
     for (Node* cur = list.first(); cur != nullptr; cur = cur->next) {
-        assert(ht.find(cur->rec.id) == cur);
+        CHECK(ht.find(cur->rec.id) == cur);
     }
 }
 

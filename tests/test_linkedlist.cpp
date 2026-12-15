@@ -1,4 +1,4 @@
-#include <cassert>
+#include "check.h"
 #include <iostream>
 #include "../src/LinkedList.h"
 
@@ -10,21 +10,21 @@ Record makeRec(int id, const char* name, int matches) {
 
 void testEmptyList() {
     LinkedList list;
-    assert(list.size() == 0);
-    assert(list.first() == nullptr);
-    assert(list.findById(1) == nullptr);
+    CHECK(list.size() == 0);
+    CHECK(list.first() == nullptr);
+    CHECK(list.findById(1) == nullptr);
 }
 
 void testSingleRecord() {
     LinkedList list;
     Node* n = list.insertTail(makeRec(10, "Player A", 50));
-    assert(n != nullptr);
-    assert(list.size() == 1);
-    assert(n->index == 0);
-    assert(n->next == nullptr);
-    assert(list.first() == n);
-    assert(list.findById(10) == n);
-    assert(list.findById(10)->rec.name == "Player A");
+    CHECK(n != nullptr);
+    CHECK(list.size() == 1);
+    CHECK(n->index == 0);
+    CHECK(n->next == nullptr);
+    CHECK(list.first() == n);
+    CHECK(list.findById(10) == n);
+    CHECK(list.findById(10)->rec.name == "Player A");
 }
 
 void testMultipleInsertsAndTraversal() {
@@ -33,22 +33,22 @@ void testMultipleInsertsAndTraversal() {
     Node* n1 = list.insertTail(makeRec(12, "P12", 20));
     Node* n2 = list.insertTail(makeRec(3, "P3", 30));
 
-    assert(list.size() == 3);
-    assert(n0->index == 0 && n1->index == 1 && n2->index == 2);
-    assert(list.first() == n0);
-    assert(n0->next == n1);
-    assert(n1->next == n2);
-    assert(n2->next == nullptr);
-    assert(list.findById(12) == n1);
-    assert(list.findById(3) == n2);
+    CHECK(list.size() == 3);
+    CHECK(n0->index == 0 && n1->index == 1 && n2->index == 2);
+    CHECK(list.first() == n0);
+    CHECK(n0->next == n1);
+    CHECK(n1->next == n2);
+    CHECK(n2->next == nullptr);
+    CHECK(list.findById(12) == n1);
+    CHECK(list.findById(3) == n2);
 }
 
 void testMissingIdReturnsNull() {
     LinkedList list;
     list.insertTail(makeRec(1, "A", 10));
     list.insertTail(makeRec(2, "B", 20));
-    assert(list.findById(999) == nullptr);
-    assert(list.findById(0) == nullptr);
+    CHECK(list.findById(999) == nullptr);
+    CHECK(list.findById(0) == nullptr);
 }
 
 }  // namespace

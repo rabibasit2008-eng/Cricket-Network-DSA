@@ -1,4 +1,4 @@
-#include <cassert>
+#include "check.h"
 #include <iostream>
 #include "../src/Queue.h"
 
@@ -6,18 +6,18 @@ namespace {
 
 void testEmptyQueue() {
     Queue q;
-    assert(q.empty() == true);
-    assert(q.dequeue() == -1);
-    assert(q.empty() == true);
+    CHECK(q.empty() == true);
+    CHECK(q.dequeue() == -1);
+    CHECK(q.empty() == true);
 }
 
 void testSingleEnqueueDequeue() {
     Queue q;
     q.enqueue(42);
-    assert(q.empty() == false);
-    assert(q.dequeue() == 42);
-    assert(q.empty() == true);
-    assert(q.dequeue() == -1);
+    CHECK(q.empty() == false);
+    CHECK(q.dequeue() == 42);
+    CHECK(q.empty() == true);
+    CHECK(q.dequeue() == -1);
 }
 
 void testFifoOrderAndReuse() {
@@ -25,21 +25,21 @@ void testFifoOrderAndReuse() {
     q.enqueue(10);
     q.enqueue(20);
     q.enqueue(30);
-    assert(q.dequeue() == 10);
-    assert(q.dequeue() == 20);
+    CHECK(q.dequeue() == 10);
+    CHECK(q.dequeue() == 20);
 
     q.enqueue(40);
     q.enqueue(50);
-    assert(q.dequeue() == 30);
-    assert(q.dequeue() == 40);
-    assert(q.dequeue() == 50);
-    assert(q.empty() == true);
+    CHECK(q.dequeue() == 30);
+    CHECK(q.dequeue() == 40);
+    CHECK(q.dequeue() == 50);
+    CHECK(q.empty() == true);
 
     // Re-enqueue after becoming empty
     q.enqueue(99);
-    assert(q.empty() == false);
-    assert(q.dequeue() == 99);
-    assert(q.empty() == true);
+    CHECK(q.empty() == false);
+    CHECK(q.dequeue() == 99);
+    CHECK(q.empty() == true);
 }
 
 void testLargeBatchAndPartialDrain() {
@@ -48,9 +48,9 @@ void testLargeBatchAndPartialDrain() {
         q.enqueue(i);
     }
     for (int i = 0; i < 60; ++i) {
-        assert(q.dequeue() == i);
+        CHECK(q.dequeue() == i);
     }
-    assert(q.empty() == false);
+    CHECK(q.empty() == false);
     // Remaining 40 nodes must be freed cleanly by ~Queue().
 }
 

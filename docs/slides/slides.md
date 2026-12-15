@@ -40,27 +40,32 @@ CSV files --> CSVLoader (validation) --> LinkedList (sole owner of Nodes)
 ## Slide 4 — Components & Complexity
 | Component | Design | Complexity | Trade-Off |
 |---|---|---|---|
-| **LinkedList** | Head + tail pointers, `index` | Insert $\Theta(1)$, Find $\Omega(1)/O(n)$ | Dynamic array copies on resize |
-| **HashTable** | Separate chaining, `id % M` | Best $\Omega(1)$, Avg $\Theta(1)$, Worst $O(n)$ | BST is $O(\log n)$ worst case |
-| **Graph** | Adjacency list + `Queue` / `IntStack` | BFS/DFS $O(V+E)$, Edge check $\Omega(1)/O(\min(\deg_a,\deg_b))$ | Matrix costs $\Theta(V^2)$ space |
-| **MaxHeap** | Array of `Node*`, bottom-up | Build $\Theta(n)$, Top-$K$ $O(n + K\log n)$ | Full sort wastes $\Theta(n\log n)$ |
+| **LinkedList** | Head + tail pointers, `index` | Insert $\Theta(1)$; find best $\Theta(1)$, worst $\Theta(n)$ | Dynamic array: faster, but realloc moves nodes |
+| **HashTable** | Separate chaining, `id mod M` | Avg $\Theta(1+\alpha)$, worst $\Theta(n)$ | AVL: $O(\log n)$ worst case, slower average |
+| **Graph** | Adjacency list + `Queue` / `IntStack` | BFS/DFS $\Theta(V+E)$ | Matrix: $\Theta(1)$ edge check, $\Theta(V^2)$ space |
+| **MaxHeap** | Array of `Node*`, bottom-up build | Build $\Theta(n)$, Top-$K$ $\Theta(n + K\log n)$ | Full sort wastes $\Theta(n\log n)$ |
 
 ---
 
 ## Slide 5 — Hash vs. List Benchmark (`-O2`, No Sanitizers)
-2,000 lookups/trial, median of 7 trials:
-- `N = 1,000`: Hash `44.30 us` vs List `12,313.60 us` (**277.96x**)
-- `N = 2,000`: Hash `37.40 us` vs List `25,266.00 us` (**675.56x**)
-- `N = 4,000`: Hash `43.90 us` vs List `43,459.50 us` (**989.97x**)
-- `N = 8,000`: Hash `67.10 us` vs List `63,093.90 us` (**940.30x**)
-- `N = 16,000`: Hash `74.50 us` vs List `345,953.80 us` (**4,643.68x**)
+2,000 lookups per trial (80% hits, 20% misses), median of 7 trials:
+
+| N | Hash (µs) | List (µs) | Speed-up |
+|---:|---:|---:|---:|
+| 1,000 | 22.2 | 5,172.1 | 233× |
+| 2,000 | 29.8 | 10,019.8 | 336× |
+| 4,000 | 70.0 | 23,251.1 | 332× |
+| 8,000 | 52.4 | 42,387.1 | 809× |
+| 16,000 | 67.5 | 124,128.1 | 1,839× |
+
+- List time roughly doubles when N doubles: $\Theta(n)$. Hash time stays flat: $\Theta(1)$ average.
 
 ---
 
 ## Slide 6 — Validation, Testing & Demo Order
-1. **Validation rejections:** `bad_records` (1 duplicate ID) & `bad_edges` (1 unknown ID, 1 self-loop, 1 repeated edge), plus BOM/CRLF/quoted & malformed row tests.
-2. **Hash vs List lookup:** ID 7 (Babar Azam) pointer equality verified.
-3. **Forced collision:** `HashTable(3)` with IDs `1, 4, 7, 10` in bucket 1.
-4. **Top-5 Leaderboard:** Sachin (463), Mahela (448), Sangakkara (404), Wasim (356), MS Dhoni (350, beats Muralitharan 350 by lower ID).
-5. **BFS & Shortest Chain:** 36 reachable from Babar Azam; 5-link chain to Kane Williamson; Wasim Akram unreachable.
-6. **Tests:** 31 unit/loader checks across 6 suites + integration test + widened `stl-check: clean`.
+1. **Validation:** `bad_records` (1 duplicate ID) and `bad_edges` (1 unknown ID, 1 self-loop, 1 repeated edge), all rejected and reported.
+2. **Hash vs. list lookup:** ID 7 (Babar Azam), same `Node*` address.
+3. **Forced collision:** `HashTable(3)` with IDs 1, 4, 7, 10 all in bucket 1; all found; duplicate rejected.
+4. **Top-5 leaderboard:** Sachin (463), Mahela (448), Sangakkara (404), Wasim (356), Dhoni (350, beats Muralitharan's 350 by lower ID).
+5. **BFS/DFS and shortest chain:** 36 reachable from Babar Azam; 5-link chain to Kane Williamson; Wasim Akram unreachable.
+6. **Tests:** 8 suites, including the 5 required edge cases and the integration test, all passing; ASan + UBSan + LSan clean (WSL); `stl-check: clean`.
