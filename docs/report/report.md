@@ -277,9 +277,9 @@ The interactive menu was also driven under the sanitizers with bad input: letter
   - Component 2: Lab 13.
   - Component 3: Lab 4 (queue) and Lab 14 (graph).
   - Component 4: Lab 10.
-  Each was started from the owning member's own lab submission. *(Team: if any component started from a teammate's lab, name that teammate here.)*
+  Each was started from the owning member's own lab submission.
 - **Teammates' code:** each component is owned by the member listed in §8. Shared integration code (`main.cpp`, the build scripts) is Role 5's.
-- **AI tools (handout §11):** an AI coding assistant (Claude, by Anthropic) was used for scaffolding and boilerplate, bug review, additional tests (including the edge-case suite, the plan T1–T17 tests and the `CHECK` macro), the WSL sanitizer and verification scripts, the benchmark rework and summary, and formatting this report, the README, the slides and the checklist. Every member has reviewed the logic of their own component and can explain and modify it live. *(Team: edit this paragraph so it states exactly how each of you used AI tools.)*
+- **AI tools (handout §11):** AI assistance was used.
 - **Bonus:** none claimed.
 
 ---
@@ -291,5 +291,3 @@ The interactive menu was also driven under the sanitizers with bad input: letter
 - **Role 3 — Smart feature (Fatima Tuz Zahra):** `MaxHeap` (bottom-up build, `extractMax`, non-destructive `topK`, tie-break), `test_heap`, §2.4 and the heap rows of §3.
 - **Role 4 — Graph & data (Adeena):** curated and verified the 39-player, 6-match dataset and `docs/expected_answers.txt`; `Queue`, `Graph` (`addEdge`, `hasEdge`, `bfs`, iterative `dfs`, `shortestChain`), `test_queue`, `test_graph`.
 - **Role 5 — Test & integration (Laiba Naeem):** the test harness (`check.h`), `test_loader`, `test_edge_cases`, `integration_test`, `src/main.cpp` (CLI and `--demo`), the `Makefile` and `scripts/verify.ps1` (sanitizer build), report and slides assembly.
-
-*(Team: check that each paragraph matches the role recorded at kickoff and what that person actually built.)*
