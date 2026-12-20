@@ -46,13 +46,13 @@ On load, the program **rejects and reports** (on stderr, with line numbers, and 
 
 ## Team & Roles
 
-| Role | Member | Ownership |
-|---|---|---|
-| **1. Storage** | Mohad Aamir Chaudhry | `LinkedList`, `CSVLoader`, unit tests (`test_linkedlist`) |
-| **2. Validation & Lookup** | Muhammad Rabi Basit | `HashTable`, CSV validation counters, `tools/` timing benchmark, `test_hashtable` |
-| **3. Smart Feature** | Fatima Tuz Zahra | `MaxHeap` (Track A), `test_heap`, feature complexity analysis |
-| **4. Graph & Data** | Adeena | Real dataset (`players.csv`, `edges.csv`), `expected_answers.txt`, `Queue`, `Graph`, `test_queue`, `test_graph` |
-| **5. Test & Integration** | Laiba Naeem | `test_loader`, `integration_test`, `main.cpp`, build verification, report & slides |
+| Role | Member | Reg. No | Ownership |
+|---|---|---|---|
+| **1. Storage** | Mohad Aamir Chaudhry | 569717 | `LinkedList`, `CSVLoader`, unit tests (`test_linkedlist`) |
+| **2. Validation & Lookup** | Muhammad Rabi Basit | 572945 | `HashTable`, CSV validation counters, `tools/` timing benchmark, `test_hashtable` |
+| **3. Smart Feature** | Fatima Tuz Zahra | 548819 | `MaxHeap` (Track A), `test_heap`, feature complexity analysis |
+| **4. Graph & Data** | Adeena | 545474 | Real dataset (`players.csv`, `edges.csv`), `expected_answers.txt`, `Queue`, `Graph`, `test_queue`, `test_graph` |
+| **5. Test & Integration** | Laiba Naeem | 552001 | `test_loader`, `integration_test`, `main.cpp`, build verification, report & slides |
 
 ---
 

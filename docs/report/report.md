@@ -2,6 +2,17 @@
 
 **Course:** CS-250 Data Structures and Algorithms, BSAI-2K25-A, Fall 2026, SEECS NUST  
 **Instructor:** Mr. Saud Kamran  
+
+**Team:**
+
+| Member | Reg. No | Role |
+|---|---|---|
+| Mohad Aamir Chaudhry | 569717 | 1. Storage |
+| Muhammad Rabi Basit | 572945 | 2. Validation & lookup |
+| Fatima Tuz Zahra | 548819 | 3. Smart feature |
+| Adeena | 545474 | 4. Graph & data |
+| Laiba Naeem | 552001 | 5. Test & integration |
+
 **Domain:** A — Social / interest network · **Smart feature:** Track A (max-heap leaderboard)  
 **Dataset verification source and date:** ESPNcricinfo scorecards and player profiles, 7 December 2026
 
@@ -286,8 +297,8 @@ The interactive menu was also driven under the sanitizers with bad input: letter
 
 ## 8. Contributions
 
-- **Role 1 — Storage (Mohad Aamir Chaudhry):** `LinkedList` (`insertTail`, `findById`, ownership and destructor), player/edge CSV parsing in `CSVLoader`, Component 1 unit tests (`test_linkedlist`).
-- **Role 2 — Validation & lookup (Muhammad Rabi Basit):** load validation (duplicate IDs, unknown-ID edges, self-loops, `LoadReport`), `HashTable` (chaining, `id mod M`, forced-collision support, auto-resize), the synthetic generator and benchmark (`tools/`), the §4 timing comparison, `test_hashtable`.
-- **Role 3 — Smart feature (Fatima Tuz Zahra):** `MaxHeap` (bottom-up build, `extractMax`, non-destructive `topK`, tie-break), `test_heap`, §2.4 and the heap rows of §3.
-- **Role 4 — Graph & data (Adeena):** curated and verified the 39-player, 6-match dataset and `docs/expected_answers.txt`; `Queue`, `Graph` (`addEdge`, `hasEdge`, `bfs`, iterative `dfs`, `shortestChain`), `test_queue`, `test_graph`.
-- **Role 5 — Test & integration (Laiba Naeem):** the test harness (`check.h`), `test_loader`, `test_edge_cases`, `integration_test`, `src/main.cpp` (CLI and `--demo`), the `Makefile` and `scripts/verify.ps1` (sanitizer build), report and slides assembly.
+- **Role 1 — Storage (Mohad Aamir Chaudhry, 569717):** `LinkedList` (`insertTail`, `findById`, ownership and destructor), player/edge CSV parsing in `CSVLoader`, Component 1 unit tests (`test_linkedlist`).
+- **Role 2 — Validation & lookup (Muhammad Rabi Basit, 572945):** load validation (duplicate IDs, unknown-ID edges, self-loops, `LoadReport`), `HashTable` (chaining, `id mod M`, forced-collision support, auto-resize), the synthetic generator and benchmark (`tools/`), the §4 timing comparison, `test_hashtable`.
+- **Role 3 — Smart feature (Fatima Tuz Zahra, 548819):** `MaxHeap` (bottom-up build, `extractMax`, non-destructive `topK`, tie-break), `test_heap`, §2.4 and the heap rows of §3.
+- **Role 4 — Graph & data (Adeena, 545474):** curated and verified the 39-player, 6-match dataset and `docs/expected_answers.txt`; `Queue`, `Graph` (`addEdge`, `hasEdge`, `bfs`, iterative `dfs`, `shortestChain`), `test_queue`, `test_graph`.
+- **Role 5 — Test & integration (Laiba Naeem, 552001):** the test harness (`check.h`), `test_loader`, `test_edge_cases`, `integration_test`, `src/main.cpp` (CLI and `--demo`), the `Makefile` and `scripts/verify.ps1` (sanitizer build), report and slides assembly.
