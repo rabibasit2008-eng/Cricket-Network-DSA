@@ -1,4 +1,4 @@
-# Six Degrees of Cricket — Design Report
+# Six Degrees of Cricket: Design Report
 
 **Course:** CS-250 Data Structures and Algorithms, BSAI-2K25-A, Fall 2026, SEECS NUST  
 **Instructor:** Mr. Saud Kamran  
@@ -13,54 +13,54 @@
 | Adeena | 545474 | 4. Graph & data |
 | Laiba Naeem | 552001 | 5. Test & integration |
 
-**Domain:** A — Social / interest network · **Smart feature:** Track A (max-heap leaderboard)  
+**Domain:** A, Social / interest network · **Smart feature:** Track A (max-heap leaderboard)  
 **Dataset verification source and date:** ESPNcricinfo scorecards and player profiles, 7 December 2026
 
-The report follows the outline in the project plan (§9): domain and dataset, design per component, complexity, timing, testing, limitations, attribution, contributions.
+We've laid this out the same way as section 9 of our project plan: the domain and dataset first, then each component's design, complexity, the timing test, testing, limitations, attribution and finally who did what.
 
 ---
 
 ## 1. Domain and Dataset
 
-**Why cricket and Domain A:** cricketers form a natural social network. "Six degrees" questions (how many matches separate two players?) map directly onto reachability (BFS/DFS) and shortest chains. A "most-capped players" leaderboard is a ranking that uses a field stored in every record.
+**Why cricket and Domain A:** two cricketers who played in the same game already "know" each other, so the sport gives you a social network for free. Asking how many matches separate two players is just a reachability question (BFS/DFS) or a shortest-chain question. And every record already has a matches count, which makes a "most-capped players" leaderboard easy to build.
 
-**Edge definition (fixed at kickoff, also in the README):** an *undirected, unweighted* edge joins two players if **both took part in the same listed match** (either XI). Cycles are normal (each match is a clique). Self-loops are rejected. A repeated edge between the same pair is reported and skipped; this last rule is our own convention.
+**Edge definition (fixed at kickoff, also in the README):** two players get an *undirected, unweighted* edge if **both played in the same listed match**, on either side. That means cycles are everywhere, since every match turns into a clique. We reject self-loops. If the same pair shows up twice, we report it and skip the second copy (that rule is ours, the handout doesn't ask for it).
 
 **Input files (handout §6):**
 
 | File | Columns |
 |---|---|
-| `data/players.csv` (records) | `id,name,country,role,odiMatches,odiRuns,battingAvg,odiWickets`, in the same order as `src/record.h`; `name` is the label |
-| `data/edges.csv` (edges) | `source_id,target_id[,weight]`; an optional weight is accepted and ignored (unweighted graph) |
+| `data/players.csv` (records) | `id,name,country,role,odiMatches,odiRuns,battingAvg,odiWickets`, same order as `src/record.h`; `name` is the label |
+| `data/edges.csv` (edges) | `source_id,target_id[,weight]`; a weight column is allowed but ignored, since the graph is unweighted |
 
-**Real dataset:** 39 cricketers (IDs 1–39) from 8 countries, and 235 unique edges from 6 real matches:
+**Real dataset:** 39 cricketers (IDs 1 to 39) from 8 countries. Six real matches give us 235 unique edges:
 
-1. India vs Pakistan — ICC Champions Trophy ODI (23 Feb 2025, Dubai)
-2. India vs Pakistan — Men's T20 Asia Cup Super Four (21 Sep 2025, Dubai)
-3. India vs Sri Lanka — ICC Cricket World Cup Final (2 Apr 2011, Mumbai)
-4. Australia vs Sri Lanka — ICC Cricket World Cup Pool A (8 Mar 2015, Sydney)
-5. Australia vs England — ICC Cricket World Cup Semi-Final (11 Jul 2019, Birmingham)
-6. England vs New Zealand — ICC Cricket World Cup Final (14 Jul 2019, Lord's)
+1. India vs Pakistan, ICC Champions Trophy ODI (23 Feb 2025, Dubai)
+2. India vs Pakistan, Men's T20 Asia Cup Super Four (21 Sep 2025, Dubai)
+3. India vs Sri Lanka, ICC Cricket World Cup Final (2 Apr 2011, Mumbai)
+4. Australia vs Sri Lanka, ICC Cricket World Cup Pool A (8 Mar 2015, Sydney)
+5. Australia vs England, ICC Cricket World Cup Semi-Final (11 Jul 2019, Birmingham)
+6. England vs New Zealand, ICC Cricket World Cup Final (14 Jul 2019, Lord's)
 
-The matches form a chain (IND–PAK → IND–SL → SL–AUS → AUS–ENG → ENG–NZ), so some shortest chains need 5 hops: Babar Azam (7) → Kane Williamson (35). Three players (37 Wasim Akram, 38 Brian Lara, 39 Rashid Khan) share no listed match with anyone, so they test unreachable results. Two players tie on the ranking key (Dhoni and Muralitharan, 350 ODIs each), which tests the tie-break. Hand-computed answers were written in `docs/expected_answers.txt` before the tests that check them.
+We picked these so they chain into each other (IND-PAK, then IND-SL, SL-AUS, AUS-ENG and ENG-NZ). Because of that, some shortest chains are 5 hops long; Babar Azam (7) to Kane Williamson (35) is one. Wasim Akram (37), Brian Lara (38) and Rashid Khan (39) don't share a match with anybody, which is how we test the unreachable case. Dhoni and Muralitharan both have exactly 350 ODIs, so the tie-break gets tested too. We wrote the hand-computed answers into `docs/expected_answers.txt` before writing the tests that check against them.
 
-**Fixtures (`data/fixtures/<name>/players.csv + edges.csv`):** `empty` (edge case 1), `single` (edge case 2), `bad_records` (duplicate ID, edge case 3), `bad_edges` (unknown ID, self-loop, repeated edge), `triangle` (cycle termination).
+**Fixtures (`data/fixtures/<name>/players.csv + edges.csv`):** `empty` (edge case 1), `single` (edge case 2), `bad_records` (duplicate ID, edge case 3), `bad_edges` (unknown ID, self-loop, repeated edge) and `triangle` (to make sure cycles terminate).
 
-**Differences from the project plan, stated openly:**
+**Where we differ from the project plan:**
 
-- The plan's draft defined edges as *teammates in the same XI* (including franchise matches) and a record of `debutYear, intlMatches`.
-- The implemented dataset uses *same match* and ODI statistics instead. We kept the dataset already collected and verified at Checkpoint 1, rather than replace verified facts with a new, unverified set late in the project.
-- Consequences:
-  - The heap ranks by `odiMatches` instead of all-format `intlMatches`.
-  - Opponents in a listed match are linked, as well as teammates.
-  - Files are named `players.csv` / per-fixture folders instead of `records.csv` / `empty.csv` etc.
-- The ranking key is still a stored field, so the heap runs on the list alone (Checkpoint 2), exactly as the plan requires.
+- In the plan's draft, an edge meant *teammates in the same XI* (franchise games included), and each record had `debutYear, intlMatches`.
+- What we actually built uses *same match* edges and ODI stats. By Checkpoint 1 we'd already collected and checked this dataset, and swapping verified facts for a new, unchecked set that late felt like the bigger risk.
+- What that changes:
+  - The heap ranks by `odiMatches`, not all-format `intlMatches`.
+  - Opponents in a listed match are linked, not only teammates.
+  - The files are `players.csv` plus one folder per fixture, instead of `records.csv`, `empty.csv` and so on.
+- The ranking key is still a field stored in the record. So the heap still runs off the list on its own (Checkpoint 2), which is what the plan asked for.
 
 ---
 
 ## 2. Design per Component
 
-All four components share **one store**. The loader fills the linked list once. The hash table and the heap hold pointers to the same list nodes, and the graph uses each node's `index` as its vertex number. Typed IDs are turned into nodes through the hash index. Nothing is copied.
+There is **one store**, and every component uses it. The loader fills the linked list a single time. After that the hash table and the heap only keep pointers into those list nodes, and the graph numbers its vertices using each node's `index`. When a user types an ID, the hash index turns it into a node. No record is ever copied.
 
 ```text
 players.csv ─┐
@@ -74,77 +74,77 @@ edges.csv   ─┘                                            │
                                                tie → lower id          + hand-built IntStack (DFS)
 ```
 
-Every owning class makes its copy constructor and assignment `private`, so an accidental copy (and double `delete`) is a compile error. No STL container appears in `src/`; `make stl-check` and `verify.ps1` grep for 21 container names and headers. Only `std::string` and stream I/O are used in `src/`. `std::chrono` is used only in `tools/benchmark.cpp`.
+Each class that owns memory declares its copy constructor and assignment operator `private`. If anyone copies one by mistake (and sets up a double `delete`), it simply won't compile. There are no STL containers anywhere in `src/`: `make stl-check` and `verify.ps1` both grep for 21 container names and headers. From the standard library, `src/` only uses `std::string` and stream I/O, and `std::chrono` shows up only in `tools/benchmark.cpp`.
 
-### 2.1 Component 1 — Record store (Role 1)
+### 2.1 Component 1: Record store (Role 1)
 
-- **Structure:** singly linked list with `head` and `tail`. A `Node` holds `Record rec`, `int index` (its position, used as the graph vertex) and `Node* next`.
+- **Structure:** a singly linked list with `head` and `tail`. Each `Node` has a `Record rec`, an `int index` (its position, which doubles as its graph vertex) and `Node* next`.
 - **Started from:** Lab 3 (singly linked list).
 - **What changed:**
-  - `Node` now stores the project `Record` plus `index`.
-  - Added a `tail` pointer for O(1) append.
-  - Copying is disabled (single owner).
-  - Added `CSVLoader` with validation counters.
-- **Interface:** `insertTail(rec)`, `findById(id)` (scan), `size()`, `first()` (head for traversal). The destructor frees every node.
-- **Loader rules (handout §6–7):**
-  - **Rejected and reported:** duplicate ID; edge to an unknown ID; self-loop; repeated edge.
-  - **Rejected as malformed:** wrong column count, bad or non-positive ID, empty text field, bad or negative number, unterminated quote.
-  - **Accepted:** UTF-8 BOM, CRLF line endings and quoted fields.
-  - Each problem prints a stderr message with the line number and is counted in `LoadReport`.
+  - `Node` now carries the project's `Record` and an `index`.
+  - We added a `tail` pointer so appending is O(1).
+  - Copying is turned off, because the list is the only owner.
+  - We added `CSVLoader`, which keeps validation counters.
+- **Interface:** `insertTail(rec)`, `findById(id)` (a scan), `size()` and `first()` (gives you the head to walk from). The destructor frees every node.
+- **Loader rules (handout §6-7):**
+  - **Rejected and reported:** a duplicate ID, an edge to an ID that doesn't exist, a self-loop, a repeated edge.
+  - **Rejected as malformed:** the wrong number of columns, a bad or non-positive ID, an empty text field, a bad or negative number, a quote that's never closed.
+  - **Accepted:** a UTF-8 BOM, CRLF line endings and quoted fields.
+  - For each problem the loader prints a message to stderr with the line number, and adds one to the right counter in `LoadReport`.
 - **Trade-off vs. a dynamic array:**
-  - An array gives O(1) access by position, better cache behaviour (§4 shows this) and binary search when sorted.
-  - However, growing it copies every record and moves elements. That would invalidate the `Node*` held by the hash, heap and graph.
-  - The list keeps every address stable and grows cheaply. In exchange it cannot jump to position *k*, search is a scan, and it spends a pointer and an allocation per record.
+  - An array would let us jump to any position in O(1), it plays much nicer with the cache (you can see this in §4), and once sorted it supports binary search.
+  - The catch is growth. Resizing copies every record to a new block, and that would leave the hash, the heap and the graph all holding dangling `Node*` pointers.
+  - With the list, a node never moves once it exists, and growing is cheap. What we give up: no jumping straight to position *k*, every search is a scan, and each record costs an extra pointer plus its own allocation.
 
-### 2.2 Component 2 — Hash index (Role 2)
+### 2.2 Component 2: Hash index (Role 2)
 
-- **Structure:** array of bucket chains (separate chaining) holding `Node*` into the list; `hash = id mod tableSize`.
+- **Structure:** an array of bucket chains (separate chaining). The chains hold `Node*` pointers into the list, and `hash = id mod tableSize`.
 - **Started from:** Lab 13.
 - **What changed:**
-  - Buckets point at list nodes instead of owning record copies.
-  - The table size is a constructor argument, so a collision can be forced with `HashTable(3)`.
-  - `insert` rejects duplicates.
-  - Added an optional prime auto-resize (when the load factor would exceed 0.75). It is off by default so collision tests stay deterministic, and `main` turns it on.
-- **Interface:** `insert(node)` (returns `false` on a duplicate ID), `find(id)`, `size()`, `bucketCount()`.
-- **Where it is used:** duplicate checks while loading, resolving edge endpoints, and every ID the user types in the CLI.
+  - Buckets now point at list nodes. In the lab they owned their own copies of the records.
+  - You pass the table size to the constructor, which is how `HashTable(3)` forces a collision.
+  - `insert` refuses duplicates.
+  - There's an optional auto-resize to a prime size once the load factor would go past 0.75. It's off by default to keep the collision tests deterministic; `main` switches it on.
+- **Interface:** `insert(node)` (gives back `false` for a duplicate ID), `find(id)`, `size()`, `bucketCount()`.
+- **Where it is used:** checking for duplicates during loading, looking up both ends of every edge, and every ID typed into the CLI.
 - **Trade-offs:**
-  - A balanced BST (e.g. AVL) guarantees O(log n) worst case and in-order traversal by ID, but typical lookups are slower and inserts need rotations.
-  - Open addressing saves the bucket pointers and is more cache-friendly, but suffers clustering as the load factor rises and makes deletion awkward.
-  - `id mod M` is ideal for our sequential IDs, but adversarial IDs (all congruent mod M) would fall into one chain.
+  - A balanced BST like AVL guarantees O(log n) even in the worst case, and walks the IDs in order. Normal lookups are slower though, and inserts need rotations.
+  - Open addressing doesn't need the bucket pointers and is kinder to the cache. But clusters build up as the table fills, and deleting gets awkward.
+  - `id mod M` works perfectly for our sequential IDs. Someone could still pick IDs that are all equal mod M, and then everything lands in one chain.
 
-### 2.3 Component 3 — Graph and BFS/DFS (Role 4)
+### 2.3 Component 3: Graph and BFS/DFS (Role 4)
 
-- **Structure:** an array of edge-list heads (one per record index) plus a degree array. Undirected edges are stored in both directions.
-  - BFS uses the hand-built linked `Queue`, a `visited` array and a `parent` array (for the shortest chain).
-  - DFS is iterative with a hand-built linked `IntStack`, so a very deep graph cannot overflow the call stack.
+- **Structure:** an array of edge-list heads, one per record index, plus an array of degrees. An undirected edge goes in both lists.
+  - BFS uses our own linked `Queue`, a `visited` array and a `parent` array (the parents are what give us the shortest chain).
+  - DFS is iterative, using our own linked `IntStack`. A very deep graph can't blow the call stack that way.
 - **Started from:** Lab 4 (linked queue) and Lab 14 (adjacency-list graph, BFS/DFS).
 - **What changed:**
-  - Vertices are list-node indices.
-  - Added self-loop, out-of-range and repeated-edge guards.
-  - Added the shortest chain via BFS parent pointers.
-  - Recursive DFS became iterative.
-- **Interface:** `addEdge(a, b)`, `hasEdge(a, b)`, `bfs(start, order)`, `dfs(start, order)`, `shortestChain(a, b, path)` (returns −1 if unreachable), `vertexCount()`.
-- **Cycles:** each vertex is marked visited the first time it is reached and never enqueued or visited again. Match cliques and the triangle fixture therefore cannot cause an infinite loop.
+  - Vertices are now list-node indices.
+  - We added checks for self-loops, out-of-range vertices and repeated edges.
+  - We added the shortest chain, built from BFS parent pointers.
+  - The recursive DFS from the lab is now iterative.
+- **Interface:** `addEdge(a, b)`, `hasEdge(a, b)`, `bfs(start, order)`, `dfs(start, order)`, `shortestChain(a, b, path)` (gives −1 when there's no path), `vertexCount()`.
+- **Cycles:** a vertex is marked visited the first time we reach it, and after that it's never queued or visited again. So the match cliques and the triangle fixture can't send us round in circles.
 - **Trade-off vs. an adjacency matrix:**
-  - A matrix answers "edge exists?" in O(1), but costs O(V²) memory, and BFS over it costs O(V²) because every row is scanned.
-  - The list costs O(V+E) for both. In exchange, the duplicate-edge check grows with vertex degree.
+  - With a matrix you can check whether an edge exists in O(1). But it takes O(V²) memory, and BFS becomes O(V²) because you have to read every row.
+  - The list is O(V+E) for both. Our price is the duplicate-edge check, which slows down as a vertex's degree goes up.
 
-### 2.4 Component 4 — Max-heap leaderboard, Track A (Role 3)
+### 2.4 Component 4: Max-heap leaderboard, Track A (Role 3)
 
-- **Structure:** array-based max-heap of `Node*`. Key = `odiMatches`; equal keys are ordered by lower `id`, so output is deterministic.
+- **Structure:** a max-heap of `Node*` stored in an array. The key is `odiMatches`. If two keys are equal, the lower `id` wins, so the output is the same every run.
 - **Started from:** Lab 10 (binary max-heap).
 - **What changed:**
-  - It stores `Node*` instead of values.
-  - It is built bottom-up (Floyd) straight from the list.
-  - Added the tie-break.
-  - `topK` became non-destructive (it pops from a scratch copy).
-- **Interface:** `buildFrom(list)`, `extractMax()`, `topK(k, out)` (K is clamped to the size), `size()`.
-- **Runs on Component 1 alone:** it needs only the stored field, so it worked at Checkpoint 2, before the graph existed.
+  - It holds `Node*` pointers, not values.
+  - It's built bottom-up (Floyd's method) straight from the list.
+  - We added the tie-break.
+  - `topK` doesn't destroy the heap any more; it pops from a scratch copy instead.
+- **Interface:** `buildFrom(list)`, `extractMax()`, `topK(k, out)` (if K is bigger than the heap it's cut down to the size), `size()`.
+- **Runs on Component 1 alone:** all it needs is a stored field. That's why it already worked at Checkpoint 2, before there was any graph.
 - **Trade-offs:**
-  - Fully sorting (Track B) is O(n log n) and gives every rank, which is wasteful when only the top 5 are wanted.
-  - Scanning for the maximum K times is O(nK): fine for K = 5, but it scales worse.
-  - An AVL tree keyed on (matches, id) would support updates in O(log n), at the cost of rotations and extra pointers.
-  - Our non-destructive `topK` pays an O(n) copy per call, in exchange for leaving the heap intact.
+  - Sorting everything (Track B) costs O(n log n) and gives you every rank. That's a waste when all you want is the top 5.
+  - Scanning for the max K times is O(nK). For K = 5 that's fine, but it gets worse faster.
+  - An AVL tree keyed on (matches, id) could handle updates in O(log n). It would cost rotations and more pointers per node.
+  - Our `topK` copies the array on every call, which is O(n). We accepted that so the heap stays intact afterwards.
 
 ---
 
@@ -154,29 +154,29 @@ n = records, V = vertices (= n), E = edges, M = table size, α = n/M (load facto
 
 | Component | Operation | Best | Worst | One-sentence justification |
 |---|---|---|---|---|
-| **1 Linked list** | `insertTail` | Θ(1) | Θ(1) | The tail pointer means the list is never walked. |
-| | `findById` | Θ(1) | Θ(n) | Stops at the first match: the head takes one step, while a missing ID visits all n nodes. So it is O(n) and Ω(1). |
-| | traversal / destructor | Θ(n) | Θ(n) | Every node is visited exactly once. |
-| **2 Hash table** | `find`, `insert` | Θ(1) | Θ(n) | One `%` then a chain scan. The average is Θ(1 + α) = Θ(1) for bounded α; the worst case is every key in one chain. |
-| | rehash (auto-resize) | — | Θ(n + M) | Happens only when the table roughly doubles, so it is amortized O(1) per insert. |
-| **3 Graph** | `addEdge`, `hasEdge` | Θ(1) | Θ(min(deg a, deg b)) | A repeated-edge check scans the shorter of the two adjacency lists, then two O(1) prepends. |
-| | `bfs`, `dfs`, `shortestChain` | Θ(V) | Θ(V + E) | Θ(V) to clear `visited`. Each reached vertex is processed once, and each of its edges is scanned once. |
-| **4 Heap** | `buildFrom` | Θ(n) | Θ(n) | Bottom-up heapify: the sum of node heights is O(n). |
-| | `extractMax` | Θ(1) | Θ(log n) | One sift-down along a height of ⌊log₂ n⌋. |
-| | `topK` | Θ(n) | Θ(n + K log n) | An O(n) scratch copy, then K extractions. |
+| **1 Linked list** | `insertTail` | Θ(1) | Θ(1) | Thanks to the tail pointer, we never walk the list. |
+| | `findById` | Θ(1) | Θ(n) | It stops at the first match, so the head costs one step and a missing ID costs all n, which makes it O(n) and Ω(1). |
+| | traversal / destructor | Θ(n) | Θ(n) | Each node is visited once and only once. |
+| **2 Hash table** | `find`, `insert` | Θ(1) | Θ(n) | One `%` and then a walk down a chain: Θ(1 + α) on average, so Θ(1) while α stays bounded, and Θ(n) if every key lands in the same chain. |
+| | rehash (auto-resize) | n/a | Θ(n + M) | It only happens when the table roughly doubles, so per insert it works out to amortized O(1). |
+| **3 Graph** | `addEdge`, `hasEdge` | Θ(1) | Θ(min(deg a, deg b)) | The repeated-edge check scans whichever adjacency list is shorter, and then we do two O(1) prepends. |
+| | `bfs`, `dfs`, `shortestChain` | Θ(V) | Θ(V + E) | Clearing `visited` is Θ(V), and after that each reached vertex is handled once and each of its edges looked at once. |
+| **4 Heap** | `buildFrom` | Θ(n) | Θ(n) | Bottom-up heapify costs the sum of the node heights, which is O(n). |
+| | `extractMax` | Θ(1) | Θ(log n) | It's one sift-down, and the heap is ⌊log₂ n⌋ tall. |
+| | `topK` | Θ(n) | Θ(n + K log n) | We copy the array in O(n) and then do K extractions. |
 
-Memory: list Θ(n), hash Θ(M + n) pointers, graph Θ(V + E), heap Θ(n) pointers. No record is stored twice.
+Memory: the list is Θ(n), the hash is Θ(M + n) pointers, the graph Θ(V + E) and the heap Θ(n) pointers. Nothing gets stored twice.
 
 ---
 
 ## 4. Timing Comparison: Hash Lookup vs. Linked-List Scan
 
-This is the one comparison the handout requires (§8). It uses `tools/benchmark.cpp` with the plan's §7 method:
+The handout (§8) asks for exactly one comparison, and this is it. It's `tools/benchmark.cpp`, following the method in §7 of our plan:
 
-- **Data:** N = 1,000 / 2,000 / 4,000 / 8,000 / 16,000 synthetic records from `tools/synthetic.h`, the same generator that `tools/generate_data.cpp` writes to CSV. They are inserted into the list and indexed by a hash table of prime size > 2N (α ≤ 0.5).
-- **Workload:** a fixed batch of **10,000 lookups of IDs in the last 10% of the list**, so the scan is close to its worst case.
-- **Measurement:** `std::chrono::steady_clock`, 7 runs per size, median reported.
-- **Build:** `g++ 16.1.0 -O2`, **no sanitizers** (ASan distorts timing), on a Windows 11 laptop, via `scripts/verify.ps1 -Bench`.
+- **Data:** N = 1,000 / 2,000 / 4,000 / 8,000 / 16,000 synthetic records from `tools/synthetic.h`. That's the same generator `tools/generate_data.cpp` uses to write CSVs. The records go into the list and get indexed by a hash table whose size is a prime above 2N (so α ≤ 0.5).
+- **Workload:** the same batch every time, **10,000 lookups for IDs sitting in the last 10% of the list**, which keeps the scan close to its worst case.
+- **Measurement:** `std::chrono::steady_clock`, 7 runs for each size, and we report the median.
+- **Build:** `g++ 16.1.0 -O2` with **no sanitizers** (ASan throws off timings), on a Windows 11 laptop, run through `scripts/verify.ps1 -Bench`.
 
 | N | Table size | List scan (ms) | Hash lookup (ms) | Ratio |
 |---:|---:|---:|---:|---:|
@@ -188,21 +188,21 @@ This is the one comparison the handout requires (§8). It uses `tools/benchmark.
 
 **Does it match the stated Big-O?**
 
-- **List: yes, Θ(n).** From 1,000 to 8,000, each doubling of N multiplies the scan time by 2.01, 1.91 and 2.01, which is textbook linear. The last doubling is ×4.9, *more* than linear, and it reproduced on a second run (1,125 ms). This is not a change in the algorithm; the number of nodes visited still only doubles. At 16,000 records the nodes (each holding three `std::string`s) no longer fit in the CPU caches, so each `next` pointer becomes a main-memory access, and the cost *per node* rises. A dynamic array would suffer much less from this (see §2.1).
-- **Hash: yes, Θ(1) average.** N grows 16×, while the time for 10,000 lookups goes from 0.021 ms to 0.055 ms (about 2–5 ns per lookup). This is not perfectly flat: the larger tables are also less cache-friendly. But it is nowhere near proportional to N.
-- The ratio grows roughly in proportion to N, as Θ(n) vs. Θ(1) predicts.
+- **List: yes, Θ(n).** Between 1,000 and 8,000, every time N doubles the scan time goes up by 2.01, then 1.91, then 2.01. That's as linear as it gets. The jump to 16,000 is ×4.9, which is *worse* than linear, and we got the same thing on a second run (1,125 ms). The algorithm didn't change; it still visits twice as many nodes. What changed is the hardware side. At 16,000 records the nodes (three `std::string`s each) stop fitting in the CPU caches, so following each `next` pointer turns into a trip to main memory and every node costs more. An array would be hit far less by this (see §2.1).
+- **Hash: yes, Θ(1) on average.** N goes up 16 times. The 10,000 lookups go from 0.021 ms to 0.055 ms, roughly 2 to 5 ns each. It isn't perfectly flat, because bigger tables are a bit worse for the cache as well, but it's nowhere close to growing with N.
+- The ratio climbs more or less in step with N, which is what you'd expect from Θ(n) against Θ(1).
 
-Absolute numbers depend on the machine. Re-run with `make bench && ./build/benchmark` or `verify.ps1 -Bench`.
+Your exact numbers will depend on your machine. To re-run: `make bench && ./build/benchmark`, or `verify.ps1 -Bench`.
 
 ---
 
 ## 5. Testing Summary
 
-Only results that were actually run are listed. Every check uses `CHECK(...)` (`tests/check.h`), which is never compiled out by `-DNDEBUG` and prints the failing expression and line.
+Everything listed here was actually run. Every check goes through `CHECK(...)` (`tests/check.h`). Unlike `assert`, it doesn't disappear under `-DNDEBUG`, and when it fails it prints the expression and the line.
 
-### 5.1 The plan's 17 unit tests (T1–T17)
+### 5.1 The plan's 17 unit tests (T1-T17)
 
-Each test is labelled `Plan Tn` in the test source.
+Each one is marked `Plan Tn` in the test code.
 
 | # | Component | Test | Where |
 |---|---|---|---|
@@ -215,7 +215,7 @@ Each test is labelled `Plan Tn` in the test source.
 | T7 | 2 Hash | Missing ID → null (collided and empty bucket) | `test_hashtable::testMissingId` |
 | T8 | 2 Hash | IDs forced into one bucket (M = 3) all found | `test_hashtable::testForcedCollision` |
 | T9 | 3 Graph | BFS = hand-computed reachable set | `test_graph::testBfsMatchesHandComputedSet`; on real data in `integration_test` |
-| T10 | 3 Graph | BFS from an isolated player → only itself | `test_graph::testIsolatedVertexReachesOnlyItself`; real IDs 37–39 in `integration_test` |
+| T10 | 3 Graph | BFS from an isolated player → only itself | `test_graph::testIsolatedVertexReachesOnlyItself`; real IDs 37-39 in `integration_test` |
 | T11 | 3 Graph | BFS and DFS on the triangle terminate, 3 distinct players | `test_graph::testTriangleCycleTerminates` |
 | T12 | 3 Graph | Shortest chain has the expected length and path | `test_graph::testShortestChainMultiHop`; 7 → 35 = 5 links in `integration_test` |
 | T13 | 3 Graph | Self-loop rejected | `test_graph::testAddEdgeValidationAndSymmetry`; on load in `test_loader` |
@@ -224,36 +224,36 @@ Each test is labelled `Plan Tn` in the test source.
 | T16 | 4 Heap | Equal matches → lower ID first | `test_heap::testTieBreakByLowerId` |
 | T17 | 4 Heap | K > count → all records, no error | `test_heap::testTopKClampedToSize` |
 
-Extra tests beyond the plan:
+We also wrote some tests the plan didn't ask for:
 
-- empty list, empty table and empty heap;
-- prime auto-resize across 1,000 keys;
+- an empty list, an empty table and an empty heap;
+- prime auto-resize over 1,000 keys;
 - `Queue` (4 tests);
-- a 200,000-vertex DFS without stack overflow, and a 30,000-edge star;
-- a non-destructive `topK`;
-- loader fixtures, plus BOM, CRLF, quoted and malformed rows.
+- a DFS over 200,000 vertices that doesn't overflow the stack, and a star with 30,000 edges;
+- `topK` leaving the heap intact;
+- the loader fixtures, plus files with a BOM, CRLF endings, quoted fields and malformed rows.
 
-Totals: 36 tests across 6 unit suites, plus the 5 edge-case tests and the integration test. Per component: C1 4 + 7 loader, C2 6, C3 4 queue + 9 graph, C4 6. This is at least 3 per component, as required.
+In total that's 36 tests in 6 unit suites, plus the 5 edge-case tests and the integration test. Broken down by component: C1 has 4 (plus 7 loader tests), C2 has 6, C3 has 4 queue and 9 graph tests, and C4 has 6. Every component clears the minimum of 3.
 
 ### 5.2 The five required edge cases (handout §9, `tests/test_edge_cases.cpp`)
 
 | # | Edge case | What is checked |
 |---|---|---|
-| 1 | Empty dataset | Loading `empty` gives 0 records with no crash; hash `find` → null; BFS, DFS and shortest chain return 0 / −1; heap `topK` → 0 and `extractMax` → null |
-| 2 | Single record | List, hash (same node), BFS/DFS (only itself), shortest chain to itself, and `topK(5)` → 1 all work |
-| 3 | Duplicate-ID insert | `bad_records`: duplicate rejected and reported, first row kept, counts unchanged; a direct `hash.insert` of the same ID → `false` |
-| 4 | Missing-ID lookup | IDs 0, −5, 40 and 9999 → null in both the list and the hash; an edge to unknown ID 99 is rejected on load |
-| 5 | Forced collision | `HashTable(3)` with real players 1, 4, 7, 10 (all bucket 1): each is found as the same node as the list; ID 13 (same bucket, never inserted) → null; a duplicate inside the chain is rejected. The CLI prints each bucket number. |
+| 1 | Empty dataset | Loading `empty` gives 0 records and doesn't crash; hash `find` → null; BFS, DFS and shortest chain give 0 / −1; heap `topK` → 0 and `extractMax` → null |
+| 2 | Single record | The list, the hash (same node), BFS/DFS (only itself), the shortest chain to itself and `topK(5)` → 1 all behave |
+| 3 | Duplicate-ID insert | `bad_records`: the duplicate is rejected and reported, the first row stays, the counts don't change; calling `hash.insert` directly with the same ID → `false` |
+| 4 | Missing-ID lookup | IDs 0, −5, 40 and 9999 → null from both the list and the hash; an edge pointing at unknown ID 99 is rejected on load |
+| 5 | Forced collision | `HashTable(3)` with real players 1, 4, 7 and 10 (all in bucket 1): each one comes back as the same node the list has; ID 13 (same bucket, never inserted) → null; a duplicate inside the chain gets rejected. The CLI prints the bucket number for each. |
 
 ### 5.3 Integration test (`tests/integration_test.cpp`)
 
-The test loads the real 39 players and 235 edges, then checks:
+It loads the real 39 players and 235 edges and then checks:
 
-- **Hash vs. list:** `hash.find` returns the same node, with identical data, for *every* record the list holds.
-- **Heap:** Top-5 is 22, 25, 24, 37, 23, matching the hand-computed answer.
-- **BFS:** from ID 7 it reaches exactly IDs 1–36 (hand-computed), and DFS reaches the same 36.
-- **Isolated players:** IDs 37–39 reach only themselves.
-- **Shortest chain:** 7 → 35 is 5 links, and every step is a real edge. 7 → 37 is unreachable.
+- **Hash vs. list:** for *every* record in the list, `hash.find` hands back that same node with the same data.
+- **Heap:** the top 5 come out as 22, 25, 24, 37, 23, which is what we worked out by hand.
+- **BFS:** starting from ID 7 it reaches exactly IDs 1 to 36 (worked out by hand), and DFS reaches the same 36.
+- **Isolated players:** IDs 37 to 39 only reach themselves.
+- **Shortest chain:** 7 to 35 is 5 links, and every step along the way is a real edge. 7 to 37 can't be reached.
 
 ### 5.4 Build and sanitizer results
 
@@ -264,32 +264,32 @@ The test loads the real 39 players and 235 edges, then checks:
 | Extra: `-Wpedantic -Wshadow` on every source file | 0 warnings |
 | STL grep | `stl-check: clean` |
 
-The interactive menu was also driven under the sanitizers with bad input: letters, the wrong number of values, an unknown option, unknown IDs, K = 0, K > n, end of input, and the empty dataset. Every case printed a clear message and nothing crashed.
+We also ran the interactive menu under the sanitizers and threw bad input at it: letters, too few or too many values, an option that doesn't exist, unknown IDs, K = 0, K > n, end of input, and the empty dataset. It printed a clear message every time. Nothing crashed.
 
 ---
 
 ## 6. What Does Not Work / Known Limitations
 
-1. **The dataset differs from the planning draft** (§1): it uses same-match edges and ODI statistics instead of same-XI edges, `debutYear` and `intlMatches`. Nothing in the code depends on this choice, but the leaderboard means "most ODI caps", not "most international caps".
-2. **Sanitizers do not run natively on Windows** (MinGW has no `libasan`/`libubsan`). They are run under WSL instead.
-3. **No delete/update operations.** The list, hash, graph and heap are built once per run. Records cannot be removed or edited, and the loader keeps the *first* of two rows that share an ID.
-4. **The repeated-edge check grows with degree.** Match cliques give high-degree players, so `addEdge` costs O(min(deg)). This is negligible for 235 edges, but slow for thousands of matches.
-5. **The hash function is `id mod M`.** Adversarial IDs degrade lookups to Θ(n), and with `autoResize` off (the default, kept for the collision demo) the table never grows.
-6. **Timing** (§4) comes from one machine. The 16,000-record point shows cache effects, and the hash column (tens of µs in total) varies by a few µs between runs.
-7. **Static snapshot.** Statistics are as verified on 7 December 2026.
-8. **No bonus is claimed.** The shortest chain is plain BFS with parent pointers (part of Component 3), not Dijkstra or the recursive degrees-of-separation bonus.
+1. **The dataset isn't the one in the planning draft** (§1). We used same-match edges and ODI stats where the draft had same-XI edges, `debutYear` and `intlMatches`. None of the code cares about this, but it does mean our leaderboard is "most ODI caps", not "most international caps".
+2. **The sanitizers can't run natively on Windows**, because MinGW doesn't ship `libasan`/`libubsan`. We run them under WSL.
+3. **You can't delete or update anything.** The list, hash, graph and heap get built once per run. There's no way to remove or edit a record, and if two rows share an ID the loader keeps the *first*.
+4. **The repeated-edge check slows down with degree.** Matches are cliques, so some players end up with a lot of neighbours and `addEdge` costs O(min(deg)). With 235 edges you'd never notice. With thousands of matches you would.
+5. **The hash function is just `id mod M`.** IDs chosen to collide would push lookups to Θ(n). And with `autoResize` off (the default, which the collision demo relies on) the table never grows.
+6. **The timings** (§4) were all taken on one machine. The 16,000-record point is affected by the cache, and the hash column (tens of µs in total) moves by a few µs from run to run.
+7. **It's a snapshot.** The stats are as we checked them on 7 December 2026.
+8. **We're not claiming any bonus.** The shortest chain is ordinary BFS with parent pointers, which is part of Component 3. It isn't Dijkstra, and it isn't the recursive degrees-of-separation bonus either.
 
 ---
 
 ## 7. Attribution
 
-- **Lab code reused** (detail in §2):
+- **Lab code reused** (more detail in §2):
   - Component 1: Lab 3.
   - Component 2: Lab 13.
   - Component 3: Lab 4 (queue) and Lab 14 (graph).
   - Component 4: Lab 10.
-  Each was started from the owning member's own lab submission.
-- **Teammates' code:** each component is owned by the member listed in §8. Shared integration code (`main.cpp`, the build scripts) is Role 5's.
+  Every one of these started from the owning member's own lab submission.
+- **Teammates' code:** each component belongs to the member listed against it in §8. The shared integration code (`main.cpp` and the build scripts) is Role 5's.
 - **AI tools (handout §11):** AI assistance was used.
 - **Bonus:** none claimed.
 
@@ -297,8 +297,8 @@ The interactive menu was also driven under the sanitizers with bad input: letter
 
 ## 8. Contributions
 
-- **Role 1 — Storage (Mohad Aamir Chaudhry, 569717):** `LinkedList` (`insertTail`, `findById`, ownership and destructor), player/edge CSV parsing in `CSVLoader`, Component 1 unit tests (`test_linkedlist`).
-- **Role 2 — Validation & lookup (Muhammad Rabi Basit, 572945):** load validation (duplicate IDs, unknown-ID edges, self-loops, `LoadReport`), `HashTable` (chaining, `id mod M`, forced-collision support, auto-resize), the synthetic generator and benchmark (`tools/`), the §4 timing comparison, `test_hashtable`.
-- **Role 3 — Smart feature (Fatima Tuz Zahra, 548819):** `MaxHeap` (bottom-up build, `extractMax`, non-destructive `topK`, tie-break), `test_heap`, §2.4 and the heap rows of §3.
-- **Role 4 — Graph & data (Adeena, 545474):** curated and verified the 39-player, 6-match dataset and `docs/expected_answers.txt`; `Queue`, `Graph` (`addEdge`, `hasEdge`, `bfs`, iterative `dfs`, `shortestChain`), `test_queue`, `test_graph`.
-- **Role 5 — Test & integration (Laiba Naeem, 552001):** the test harness (`check.h`), `test_loader`, `test_edge_cases`, `integration_test`, `src/main.cpp` (CLI and `--demo`), the `Makefile` and `scripts/verify.ps1` (sanitizer build), report and slides assembly.
+- **Role 1, Storage (Mohad Aamir Chaudhry, 569717):** `LinkedList` (`insertTail`, `findById`, ownership and the destructor), the player and edge CSV parsing in `CSVLoader`, and the Component 1 unit tests (`test_linkedlist`).
+- **Role 2, Validation & lookup (Muhammad Rabi Basit, 572945):** load validation (duplicate IDs, edges to unknown IDs, self-loops, `LoadReport`), `HashTable` (chaining, `id mod M`, forced-collision support, auto-resize), the synthetic data generator and benchmark in `tools/`, the §4 timing comparison, and `test_hashtable`.
+- **Role 3, Smart feature (Fatima Tuz Zahra, 548819):** `MaxHeap` (bottom-up build, `extractMax`, the non-destructive `topK`, the tie-break), `test_heap`, and §2.4 plus the heap rows of §3.
+- **Role 4, Graph & data (Adeena, 545474):** picked and checked the 39-player, 6-match dataset and wrote `docs/expected_answers.txt`; built `Queue` and `Graph` (`addEdge`, `hasEdge`, `bfs`, the iterative `dfs`, `shortestChain`), plus `test_queue` and `test_graph`.
+- **Role 5, Test & integration (Laiba Naeem, 552001):** the test harness (`check.h`), `test_loader`, `test_edge_cases`, `integration_test`, `src/main.cpp` (the CLI and `--demo`), the `Makefile` and `scripts/verify.ps1` (sanitizer build), and putting the report and slides together.
