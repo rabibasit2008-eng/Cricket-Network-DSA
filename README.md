@@ -199,8 +199,8 @@ Cricket-Network-DSA/
 ├── docs/
 │   ├── CHECKLIST.md                # Requirement & submission status tracker
 │   ├── expected_answers.txt        # Hand-computed ground truth for tests
-│   ├── report/report.md            # Design report, complexity, benchmark & attribution
-│   └── slides/slides.md            # Presentation outline for demo/viva
+│   ├── report/report.md, report.pdf # Design report, complexity, benchmark & attribution
+│   └── slides/slides.pptx, slides.pdf # Presentation slides (pptx for presenting, pdf for submission)
 ├── scripts/
 │   └── verify.ps1                  # One-command Windows build, STL check, tests, demo (+ -Sanitize via WSL, -Bench)
 ├── src/
@@ -242,7 +242,7 @@ Cricket-Network-DSA/
 
 ## Documentation & Tracking
 
-- **Design Report:** [docs/report/report.md](docs/report/report.md)
-- **Presentation Slides:** [docs/slides/slides.md](docs/slides/slides.md)
+- **Design Report:** [docs/report/report.md](docs/report/report.md) ([PDF](docs/report/report.pdf))
+- **Presentation Slides:** [docs/slides/slides.pptx](docs/slides/slides.pptx) ([PDF](docs/slides/slides.pdf)); speaker outline in [docs/slides/slides.md](docs/slides/slides.md)
 - **Hand-Computed Expected Answers:** [docs/expected_answers.txt](docs/expected_answers.txt)
 - **Submission & Viva Tracker:** [docs/CHECKLIST.md](docs/CHECKLIST.md)

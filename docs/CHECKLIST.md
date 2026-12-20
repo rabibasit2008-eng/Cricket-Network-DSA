@@ -37,7 +37,7 @@ make all && make bench && ./build/benchmark
 | 13 | Report states what does not work / was not tested | Done | Report §6 |
 | 14 | Lab code, teammates' code and AI use acknowledged | **Team to confirm** | Report §7. Each member must check that the lab-lineage line and the AI-use paragraph are accurate for their own component. |
 | 15 | Specific contribution paragraph per member, matching kickoff role | **Team to confirm** | Report §7. Check against the roles recorded at kickoff. |
-| 16 | Every member ready to present and explain their own part | **Team to confirm** | `docs/slides/slides.md`, `--demo`; viva prep below |
+| 16 | Every member ready to present and explain their own part | **Team to confirm** | `docs/slides/slides.pptx` (and `slides.pdf`), `--demo`; viva prep below |
 | 17 | Bonus ≤ 5 points, only if all 4 components work | N/A | No bonus claimed |
 | 18 | No GUI, database, deployment or extra algorithms | Done | Console + CSV only; shortest chain is BFS (Component 3) |
 
