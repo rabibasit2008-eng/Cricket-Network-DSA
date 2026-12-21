@@ -15,10 +15,10 @@ CS-250 Data Structures and Algorithms | BSAI-2K25-A | Fall 2026 | SEECS NUST
 ---
 
 ## Slide 2 — Dataset & Edge Definition
-- **39 real cricketers** verified on ESPNcricinfo (7 December 2026), IDs `1..39` (ID 7 = Babar Azam).
-- **235 undirected edges** from 6 real matches:
+- **60 real cricketers**, IDs `1..60` (ID 7 = Babar Azam). 1-39 checked on ESPNcricinfo (7 December 2026), 40-60 from Wikipedia (21 December 2026).
+- **429 undirected edges** from 7 real matches:
   - IND vs PAK (Champions Trophy ODI, Feb 2025 & Asia Cup T20I, Sep 2025)
-  - IND vs SL (CWC 2011 Final) -> AUS vs SL (CWC 2015) -> AUS vs ENG (CWC 2019 SF) -> ENG vs NZ (CWC 2019 Final)
+  - IND vs SL (CWC 2011 Final) -> AUS vs SL (CWC 2015) -> AUS vs ENG (CWC 2019 SF) -> ENG vs NZ (CWC 2019 Final) -> NZ vs SA (CWC 2015 SF)
 - **Unreachable players:** Wasim Akram (37), Brian Lara (38), Rashid Khan (39).
 - **5 synthetic fixtures:** `empty`, `single`, `triangle`, `bad_records`, `bad_edges`.
 
@@ -65,8 +65,8 @@ CSV files --> CSVLoader (validation) --> LinkedList (sole owner of Nodes)
 
 ## Slide 6 — Demo Script (5 minutes)
 1. **Load + validation (Role 2):** `bad_records` (1 duplicate ID), `bad_edges` (1 unknown ID, 1 self-loop, 1 repeated edge), each rejected and reported.
-2. **Store + lookup (Roles 1, 2):** list all 39 players; ID 7 (Babar Azam) via the hash returns the same `Node*` as the list.
+2. **Store + lookup (Roles 1, 2):** list all 60 players; ID 7 (Babar Azam) via the hash returns the same `Node*` as the list.
 3. **Forced collision (Role 2):** `HashTable(3)`, IDs 1, 4, 7, 10 in bucket 1, all found; duplicate rejected.
 4. **Top-5 (Role 3):** Sachin 463, Mahela 448, Sangakkara 404, Wasim 356, Dhoni 350 (beats Muralitharan's 350 on lower ID).
-5. **Graph (Role 4):** 36 reachable from Babar Azam; 5-link chain to Kane Williamson; Wasim Akram unreachable.
+5. **Graph (Role 4):** 57 reachable from Babar Azam; 5-link chain to Kane Williamson, 6-link chain to AB de Villiers; Wasim Akram unreachable.
 6. **Tests (Role 5):** `verify.ps1 -Sanitize`: 8 suites (plan T1–T17, the 5 edge cases, the integration test) pass with ASan + UBSan + LSan clean; `stl-check: clean`.

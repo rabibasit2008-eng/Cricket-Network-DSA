@@ -14,7 +14,7 @@
 | Laiba Naeem | 552001 | 5. Test & integration |
 
 **Domain:** A, Social / interest network · **Smart feature:** Track A (max-heap leaderboard)  
-**Dataset verification source and date:** ESPNcricinfo scorecards and player profiles, 7 December 2026
+**Dataset verification source and date:** ESPNcricinfo scorecards and player profiles, 7 December 2026 (IDs 1 to 39); Wikipedia player pages and published scorecards, 21 December 2026 (IDs 40 to 60)
 
 We've laid this out the same way as section 9 of our project plan: the domain and dataset first, then each component's design, complexity, the timing test, testing, limitations, attribution and finally who did what.
 
@@ -32,8 +32,9 @@ We've laid this out the same way as section 9 of our project plan: the domain an
 |---|---|
 | `data/players.csv` (records) | `id,name,country,role,odiMatches,odiRuns,battingAvg,odiWickets`, same order as `src/record.h`; `name` is the label |
 | `data/edges.csv` (edges) | `source_id,target_id[,weight]`; a weight column is allowed but ignored, since the graph is unweighted |
+| `data/matches.csv` (match list, our own extra) | `match_id,title,date,venue,player_ids`, with the IDs separated by spaces; only used to say which match links two players |
 
-**Real dataset:** 39 cricketers (IDs 1 to 39) from 8 countries. Six real matches give us 235 unique edges:
+**Real dataset:** 60 cricketers (IDs 1 to 60) from 9 countries. Seven real matches give us 429 unique edges:
 
 1. India vs Pakistan, ICC Champions Trophy ODI (23 Feb 2025, Dubai)
 2. India vs Pakistan, Men's T20 Asia Cup Super Four (21 Sep 2025, Dubai)
@@ -41,8 +42,9 @@ We've laid this out the same way as section 9 of our project plan: the domain an
 4. Australia vs Sri Lanka, ICC Cricket World Cup Pool A (8 Mar 2015, Sydney)
 5. Australia vs England, ICC Cricket World Cup Semi-Final (11 Jul 2019, Birmingham)
 6. England vs New Zealand, ICC Cricket World Cup Final (14 Jul 2019, Lord's)
+7. New Zealand vs South Africa, ICC Cricket World Cup Semi-Final (24 Mar 2015, Auckland)
 
-We picked these so they chain into each other (IND-PAK, then IND-SL, SL-AUS, AUS-ENG and ENG-NZ). Because of that, some shortest chains are 5 hops long; Babar Azam (7) to Kane Williamson (35) is one. Wasim Akram (37), Brian Lara (38) and Rashid Khan (39) don't share a match with anybody, which is how we test the unreachable case. Dhoni and Muralitharan both have exactly 350 ODIs, so the tie-break gets tested too. We wrote the hand-computed answers into `docs/expected_answers.txt` before writing the tests that check against them.
+We picked these so they chain into each other (IND-PAK, then IND-SL, SL-AUS, AUS-ENG, ENG-NZ and NZ-SA). Because of that the shortest chains get long: Babar Azam (7) to Kane Williamson (35) is 5 hops, and Babar to AB de Villiers (54) is 6. Wasim Akram (37), Brian Lara (38) and Rashid Khan (39) don't share a match with anybody, which is how we test the unreachable case. Dhoni and Muralitharan both have exactly 350 ODIs, so the tie-break gets tested too. We wrote the hand-computed answers into `docs/expected_answers.txt` before writing the tests that check against them.
 
 **Fixtures (`data/fixtures/<name>/players.csv + edges.csv`):** `empty` (edge case 1), `single` (edge case 2), `bad_records` (duplicate ID, edge case 3), `bad_edges` (unknown ID, self-loop, repeated edge) and `triangle` (to make sure cycles terminate).
 
@@ -124,6 +126,7 @@ Each class that owns memory declares its copy constructor and assignment operato
   - We added the shortest chain, built from BFS parent pointers.
   - The recursive DFS from the lab is now iterative.
 - **Interface:** `addEdge(a, b)`, `hasEdge(a, b)`, `bfs(start, order)`, `dfs(start, order)`, `shortestChain(a, b, path)` (gives −1 when there's no path), `vertexCount()`.
+- **Which match links them:** `MatchList` is a small linked list of matches, each with the IDs of the players who were in it. For every step of a shortest chain, `findShared(a, b)` walks that list and gives back the first match both players were in, and the CLI prints it. The graph doesn't know about matches at all. The cost is one pass over the line-ups per link, which is nothing for 7 matches.
 - **Cycles:** a vertex is marked visited the first time we reach it, and after that it's never queued or visited again. So the match cliques and the triangle fixture can't send us round in circles.
 - **Trade-off vs. an adjacency matrix:**
   - With a matrix you can check whether an edge exists in O(1). But it takes O(V²) memory, and BFS becomes O(V²) because you have to read every row.
@@ -209,7 +212,7 @@ Each one is marked `Plan Tn` in the test code.
 | T1 | 1 List | Insert 3 → size 3, insertion order kept | `test_linkedlist::testMultipleInsertsAndTraversal` |
 | T2 | 1 List | `findById` existing ID → right record | `test_linkedlist::testSingleRecord` |
 | T3 | 1 List | `findById` missing ID → null | `test_linkedlist::testMissingIdReturnsNull` |
-| T4 | 1 List | Loading the real records file → 39 records (and 235 edges), 0 rejected | `test_loader::testRealDatasetCounts` |
+| T4 | 1 List | Loading the real records file → 60 records (and 429 edges), 0 rejected | `test_loader::testRealDatasetCounts` |
 | T5 | 2 Hash | Insert then find → same node as the list | `test_hashtable::testInsertThenFindSameNodeAsList` |
 | T6 | 2 Hash | Duplicate ID → `false`, size unchanged | `test_hashtable::testDuplicateInsertRejected` |
 | T7 | 2 Hash | Missing ID → null (collided and empty bucket) | `test_hashtable::testMissingId` |
@@ -217,7 +220,7 @@ Each one is marked `Plan Tn` in the test code.
 | T9 | 3 Graph | BFS = hand-computed reachable set | `test_graph::testBfsMatchesHandComputedSet`; on real data in `integration_test` |
 | T10 | 3 Graph | BFS from an isolated player → only itself | `test_graph::testIsolatedVertexReachesOnlyItself`; real IDs 37-39 in `integration_test` |
 | T11 | 3 Graph | BFS and DFS on the triangle terminate, 3 distinct players | `test_graph::testTriangleCycleTerminates` |
-| T12 | 3 Graph | Shortest chain has the expected length and path | `test_graph::testShortestChainMultiHop`; 7 → 35 = 5 links in `integration_test` |
+| T12 | 3 Graph | Shortest chain has the expected length and path | `test_graph::testShortestChainMultiHop`; 7 → 35 = 5 links and 7 → 54 = 6 links in `integration_test` |
 | T13 | 3 Graph | Self-loop rejected | `test_graph::testAddEdgeValidationAndSymmetry`; on load in `test_loader` |
 | T14 | 4 Heap | `extractMax` → most matches first | `test_heap::testBuildAndExtractOrder` |
 | T15 | 4 Heap | Top-5 = hand ranking (22, 25, 24, 37, 23) | `test_heap::testTop5MatchesHandRanking`; real data in `integration_test` |
@@ -231,9 +234,10 @@ We also wrote some tests the plan didn't ask for:
 - `Queue` (4 tests);
 - a DFS over 200,000 vertices that doesn't overflow the stack, and a star with 30,000 edges;
 - `topK` leaving the heap intact;
-- the loader fixtures, plus files with a BOM, CRLF endings, quoted fields and malformed rows.
+- the loader fixtures, plus files with a BOM, CRLF endings, quoted fields and malformed rows;
+- the match list: good and bad rows, and finding every match two players share.
 
-In total that's 36 tests in 6 unit suites, plus the 5 edge-case tests and the integration test. Broken down by component: C1 has 4 (plus 7 loader tests), C2 has 6, C3 has 4 queue and 9 graph tests, and C4 has 6. Every component clears the minimum of 3.
+In total that's 37 tests in 6 unit suites, plus the 5 edge-case tests and the integration test. Broken down by component: C1 has 4 (plus 8 loader tests), C2 has 6, C3 has 4 queue and 9 graph tests, and C4 has 6. Every component clears the minimum of 3.
 
 ### 5.2 The five required edge cases (handout §9, `tests/test_edge_cases.cpp`)
 
@@ -242,18 +246,19 @@ In total that's 36 tests in 6 unit suites, plus the 5 edge-case tests and the in
 | 1 | Empty dataset | Loading `empty` gives 0 records and doesn't crash; hash `find` → null; BFS, DFS and shortest chain give 0 / −1; heap `topK` → 0 and `extractMax` → null |
 | 2 | Single record | The list, the hash (same node), BFS/DFS (only itself), the shortest chain to itself and `topK(5)` → 1 all behave |
 | 3 | Duplicate-ID insert | `bad_records`: the duplicate is rejected and reported, the first row stays, the counts don't change; calling `hash.insert` directly with the same ID → `false` |
-| 4 | Missing-ID lookup | IDs 0, −5, 40 and 9999 → null from both the list and the hash; an edge pointing at unknown ID 99 is rejected on load |
+| 4 | Missing-ID lookup | IDs 0, −5, 61 and 9999 → null from both the list and the hash; an edge pointing at unknown ID 99 is rejected on load |
 | 5 | Forced collision | `HashTable(3)` with real players 1, 4, 7 and 10 (all in bucket 1): each one comes back as the same node the list has; ID 13 (same bucket, never inserted) → null; a duplicate inside the chain gets rejected. The CLI prints the bucket number for each. |
 
 ### 5.3 Integration test (`tests/integration_test.cpp`)
 
-It loads the real 39 players and 235 edges and then checks:
+It loads the real 60 players and 429 edges and then checks:
 
 - **Hash vs. list:** for *every* record in the list, `hash.find` hands back that same node with the same data.
 - **Heap:** the top 5 come out as 22, 25, 24, 37, 23, which is what we worked out by hand.
-- **BFS:** starting from ID 7 it reaches exactly IDs 1 to 36 (worked out by hand), and DFS reaches the same 36.
+- **BFS:** starting from ID 7 it reaches exactly IDs 1 to 36 and 40 to 60, which is 57 players (worked out by hand), and DFS reaches the same 57.
 - **Isolated players:** IDs 37 to 39 only reach themselves.
-- **Shortest chain:** 7 to 35 is 5 links, and every step along the way is a real edge. 7 to 37 can't be reached.
+- **Shortest chain:** 7 to 35 is 5 links, and every step along the way is a real edge. 7 to 54 is 6 links. 7 to 37 can't be reached.
+- **Match list:** for all 1,770 pairs of players, there's an edge exactly when some listed match has both of them.
 
 ### 5.4 Build and sanitizer results
 
@@ -273,10 +278,10 @@ We also ran the interactive menu under the sanitizers and threw bad input at it:
 1. **The dataset isn't the one in the planning draft** (§1). We used same-match edges and ODI stats where the draft had same-XI edges, `debutYear` and `intlMatches`. None of the code cares about this, but it does mean our leaderboard is "most ODI caps", not "most international caps".
 2. **The sanitizers can't run natively on Windows**, because MinGW doesn't ship `libasan`/`libubsan`. We run them under WSL.
 3. **You can't delete or update anything.** The list, hash, graph and heap get built once per run. There's no way to remove or edit a record, and if two rows share an ID the loader keeps the *first*.
-4. **The repeated-edge check slows down with degree.** Matches are cliques, so some players end up with a lot of neighbours and `addEdge` costs O(min(deg)). With 235 edges you'd never notice. With thousands of matches you would.
+4. **The repeated-edge check slows down with degree.** Matches are cliques, so some players end up with a lot of neighbours and `addEdge` costs O(min(deg)). With 429 edges you'd never notice. With thousands of matches you would.
 5. **The hash function is just `id mod M`.** IDs chosen to collide would push lookups to Θ(n). And with `autoResize` off (the default, which the collision demo relies on) the table never grows.
 6. **The timings** (§4) were all taken on one machine. The 16,000-record point is affected by the cache, and the hash column (tens of µs in total) moves by a few µs from run to run.
-7. **It's a snapshot.** The stats are as we checked them on 7 December 2026.
+7. **It's a snapshot.** The stats are as we checked them in December 2026. IDs 40 to 60 come from Wikipedia, and we haven't checked those against ESPNcricinfo yet. Eoin Morgan's 248 ODIs include 23 for Ireland.
 8. **We're not claiming any bonus.** The shortest chain is ordinary BFS with parent pointers, which is part of Component 3. It isn't Dijkstra, and it isn't the recursive degrees-of-separation bonus either.
 
 ---
@@ -300,5 +305,5 @@ We also ran the interactive menu under the sanitizers and threw bad input at it:
 - **Role 1, Storage (Mohad Aamir Chaudhry, 569717):** `LinkedList` (`insertTail`, `findById`, ownership and the destructor), the player and edge CSV parsing in `CSVLoader`, and the Component 1 unit tests (`test_linkedlist`).
 - **Role 2, Validation & lookup (Muhammad Rabi Basit, 572945):** load validation (duplicate IDs, edges to unknown IDs, self-loops, `LoadReport`), `HashTable` (chaining, `id mod M`, forced-collision support, auto-resize), the synthetic data generator and benchmark in `tools/`, the §4 timing comparison, and `test_hashtable`.
 - **Role 3, Smart feature (Fatima Tuz Zahra, 548819):** `MaxHeap` (bottom-up build, `extractMax`, the non-destructive `topK`, the tie-break), `test_heap`, and §2.4 plus the heap rows of §3.
-- **Role 4, Graph & data (Adeena, 545474):** picked and checked the 39-player, 6-match dataset and wrote `docs/expected_answers.txt`; built `Queue` and `Graph` (`addEdge`, `hasEdge`, `bfs`, the iterative `dfs`, `shortestChain`), plus `test_queue` and `test_graph`.
+- **Role 4, Graph & data (Adeena, 545474):** picked and checked the original 39-player, 6-match dataset and wrote `docs/expected_answers.txt`; built `Queue` and `Graph` (`addEdge`, `hasEdge`, `bfs`, the iterative `dfs`, `shortestChain`), plus `test_queue` and `test_graph`.
 - **Role 5, Test & integration (Laiba Naeem, 552001):** the test harness (`check.h`), `test_loader`, `test_edge_cases`, `integration_test`, `src/main.cpp` (the CLI and `--demo`), the `Makefile` and `scripts/verify.ps1` (sanitizer build), and putting the report and slides together.

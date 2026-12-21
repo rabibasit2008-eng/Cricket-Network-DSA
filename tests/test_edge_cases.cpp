@@ -96,7 +96,7 @@ void testLookupMissingId() {
     HashTable hash(79);
     LoadReport pRep;
     CHECK(loadPlayers("data/players.csv", list, &hash, pRep));
-    const int missing[4] = {0, -5, 40, 9999};
+    const int missing[4] = {0, -5, 61, 9999};
     for (int i = 0; i < 4; ++i) {
         CHECK(list.findById(missing[i]) == nullptr);
         CHECK(hash.find(missing[i]) == nullptr);

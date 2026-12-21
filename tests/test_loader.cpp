@@ -97,15 +97,15 @@ void testRealDatasetCounts() {
     HashTable hash(79);
     LoadReport pRep;
     CHECK(loadPlayers("data/players.csv", list, &hash, pRep));
-    CHECK(pRep.loaded == 39);
+    CHECK(pRep.loaded == 60);
     CHECK(pRep.totalRejected() == 0);
-    CHECK(list.size() == 39);
+    CHECK(list.size() == 60);
     CHECK(list.first()->rec.id == 1);   // file order is kept
 
     Graph g(list.size());
     LoadReport eRep;
     CHECK(loadEdges("data/edges.csv", list, &hash, g, eRep));
-    CHECK(eRep.loaded == 235);
+    CHECK(eRep.loaded == 429);
     CHECK(eRep.totalRejected() == 0);
 }
 
@@ -152,6 +152,44 @@ void testMalformedBomAndQuotedCsv() {
     std::remove(ePath);
 }
 
+// matches.csv rows: good ones load, bad ones are rejected whole, and findShared
+// returns every match two players have in common, in file order.
+void testMatchesLoadAndFindShared() {
+    LinkedList list;
+    HashTable hash(7);
+    for (int id = 1; id <= 4; ++id) {
+        hash.insert(list.insertTail(Record{id, "P", "X", "Batter", 1, 1, 1.0, 0}));
+    }
+    const char* path = "tmp_loader_matches.csv";
+    {
+        std::ofstream mf(path, std::ios::binary);
+        mf << "match_id,title,date,venue,player_ids\r\n"
+           << "1,First,1 Jan 2020,Lahore,1 2 3\r\n"
+           << "2,\"Second, final\",2 Jan 2020,Delhi,1 2\r\n"
+           << "2,Repeated ID,3 Jan 2020,Delhi,1 3\r\n"   // duplicate match ID
+           << "3,Unknown player,3 Jan 2020,Delhi,1 99\r\n"
+           << "4,Bad list,3 Jan 2020,Delhi,1 x\r\n"
+           << "5,One player,3 Jan 2020,Delhi,1\r\n"
+           << "6,Too few columns\r\n";
+    }
+    MatchList matches;
+    LoadReport rep;
+    CHECK(loadMatches(path, hash, matches, rep));
+    std::remove(path);
+    CHECK(rep.loaded == 2 && matches.size() == 2);
+    CHECK(rep.rejectedDuplicateId == 1);
+    CHECK(rep.rejectedUnknownId == 1);
+    CHECK(rep.rejectedMalformed == 3);
+
+    const Match* m = matches.findShared(1, 2);
+    CHECK(m != nullptr && m->title == "First" && m->venue == "Lahore");
+    m = matches.findShared(2, 1, m);                      // order of players is irrelevant
+    CHECK(m != nullptr && m->title == "Second, final");
+    CHECK(matches.findShared(1, 2, m) == nullptr);        // no third one
+    CHECK(matches.findShared(1, 4) == nullptr);           // 4 played in nothing
+    CHECK(!loadMatches("no_such_file.csv", hash, matches, rep));
+}
+
 }  // namespace
 
 int main() {
@@ -162,6 +200,7 @@ int main() {
     testBadEdgesFixture();
     testRealDatasetCounts();
     testMalformedBomAndQuotedCsv();
-    std::cout << "test_loader: 7/7 tests passed\n";
+    testMatchesLoadAndFindShared();
+    std::cout << "test_loader: 8/8 tests passed\n";
     return 0;
 }

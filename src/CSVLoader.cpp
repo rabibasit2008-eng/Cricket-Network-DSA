@@ -3,6 +3,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 namespace {
@@ -288,4 +289,78 @@ bool loadEdges(const std::string& path, const LinkedList& list, const HashTable*
 
 bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadReport& rep) {
     return loadEdges(path, list, nullptr, g, rep);
+}
+
+bool loadMatches(const std::string& path, const HashTable& hash, MatchList& matches,
+                 LoadReport& rep) {
+    std::ifstream in(path);
+    if (!in.is_open()) {
+        std::cerr << "[CSVLoader] Error: cannot open matches file: " << path << "\n";
+        return false;
+    }
+
+    std::string line;
+    int lineNum = 0;
+    bool checkedHeader = false;
+    while (std::getline(in, line)) {
+        ++lineNum;
+        if (lineNum == 1) {
+            stripBom(line);
+        }
+        if (trim(line).empty()) {
+            continue;
+        }
+
+        std::string fields[5];
+        int nFields = splitCsv(line, fields, 5);  // also trims a trailing '\r'
+        if (!checkedHeader) {
+            checkedHeader = true;
+            if (nFields >= 1 && toLower(fields[0]) == "match_id") {
+                continue;
+            }
+        }
+
+        int matchId = 0;
+        if (nFields != 5 || !parseIntStrict(fields[0], matchId) || matchId <= 0 ||
+            fields[1].empty()) {
+            ++rep.rejectedMalformed;
+            std::cerr << "[CSVLoader] Malformed match row at line " << lineNum << "\n";
+            continue;
+        }
+
+        // First pass counts the IDs so the array can be sized exactly.
+        std::string token;
+        int n = 0;
+        std::istringstream counter(fields[4]);
+        while (counter >> token) {
+            ++n;
+        }
+        int* ids = new int[n];
+        bool numbersOk = (n >= 2);
+        bool playersOk = true;
+        std::istringstream reader(fields[4]);
+        for (int i = 0; i < n && numbersOk && playersOk; ++i) {
+            reader >> token;
+            numbersOk = parseIntStrict(token, ids[i]);
+            playersOk = !numbersOk || hash.find(ids[i]) != nullptr;
+        }
+
+        if (!numbersOk) {
+            ++rep.rejectedMalformed;
+            std::cerr << "[CSVLoader] Invalid player list for match " << matchId
+                      << " at line " << lineNum << "\n";
+        } else if (!playersOk) {
+            ++rep.rejectedUnknownId;
+            std::cerr << "[CSVLoader] Rejected match " << matchId << " at line " << lineNum
+                      << ": unknown player ID " << token << "\n";
+        } else if (!matches.add(matchId, fields[1], fields[2], fields[3], ids, n)) {
+            ++rep.rejectedDuplicateId;
+            std::cerr << "[CSVLoader] Rejected duplicate match ID " << matchId
+                      << " at line " << lineNum << "\n";
+        } else {
+            ++rep.loaded;
+        }
+        delete[] ids;
+    }
+    return true;
 }

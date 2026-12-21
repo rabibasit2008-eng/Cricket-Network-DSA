@@ -4,6 +4,7 @@
 #include "LinkedList.h"
 #include "HashTable.h"
 #include "Graph.h"
+#include "MatchList.h"
 
 // Loader + validation (Roles 1 and 2). Each problem is reported on stderr with
 // a clear message AND counted here so tests and main can assert/print the counts.
@@ -34,5 +35,11 @@ bool loadPlayers(const std::string& path, LinkedList& list, HashTable* hash, Loa
 bool loadEdges(const std::string& path, const LinkedList& list, const HashTable* hash,
                Graph& g, LoadReport& rep);
 bool loadEdges(const std::string& path, const LinkedList& list, Graph& g, LoadReport& rep);
+
+// Match rows are "match_id,title,date,venue,player_ids" with player_ids separated
+// by spaces. A row is rejected whole if it is malformed, repeats a match ID, or
+// names a player who is not in the records.
+bool loadMatches(const std::string& path, const HashTable& hash, MatchList& matches,
+                 LoadReport& rep);
 
 #endif

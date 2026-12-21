@@ -79,14 +79,16 @@ data/edges.csv   ─┘                                  │
 
 ## Dataset & Fixtures
 
-- **Real dataset (`data/players.csv`, `data/edges.csv`):** `39` international cricketers (`IDs 1–39`, verified against ESPNcricinfo on 7 December 2026) connected by `235` unique undirected edges across 6 real international matches:
+- **Real dataset (`data/players.csv`, `data/edges.csv`, `data/matches.csv`):** `60` international cricketers connected by `429` unique undirected edges across 7 real international matches. `IDs 1–39` were verified against ESPNcricinfo on 7 December 2026; `IDs 40–60` and match 7 were added on 21 December 2026 using Wikipedia career stats and published scorecards.
   1. India vs Pakistan — ICC Champions Trophy ODI (23 Feb 2025, Dubai)
   2. India vs Pakistan — Men's T20 Asia Cup Super Four (21 Sep 2025, Dubai)
   3. India vs Sri Lanka — ICC Cricket World Cup Final (2 Apr 2011, Mumbai)
   4. Australia vs Sri Lanka — ICC Cricket World Cup Pool A (8 Mar 2015, Sydney)
   5. Australia vs England — ICC Cricket World Cup Semi-Final (11 Jul 2019, Birmingham)
   6. England vs New Zealand — ICC Cricket World Cup Final (14 Jul 2019, Lord's)
-- **Reachability highlights:** From ID `7` (Babar Azam), `36` players (`IDs 1–36`) are reachable, with a 5-link shortest chain to ID `35` (Kane Williamson). IDs `37` (Wasim Akram), `38` (Brian Lara), and `39` (Rashid Khan) are isolated (`-1` unreachable).
+  7. New Zealand vs South Africa — ICC Cricket World Cup Semi-Final (24 Mar 2015, Auckland)
+- **Match list (`data/matches.csv`):** `match_id,title,date,venue,player_ids` (IDs separated by spaces). It is only used to say which match links two players; the graph still comes from `edges.csv`. `integration_test` checks that the two files agree on every pair.
+- **Reachability highlights:** From ID `7` (Babar Azam), `57` players (`IDs 1–36` and `40–60`) are reachable, with a 5-link shortest chain to ID `35` (Kane Williamson) and a 6-link chain to ID `54` (AB de Villiers). IDs `37` (Wasim Akram), `38` (Brian Lara), and `39` (Rashid Khan) are isolated (`-1` unreachable).
 - **Synthetic edge-case fixtures (`data/fixtures/`):**
   - `empty/` — header-only files (`0` players, `0` edges)
   - `single/` — `1` player, `0` edges
@@ -131,7 +133,7 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 .\build\test_queue.exe         # 4/4 checks
 .\build\test_graph.exe         # 9/9 checks (incl. hand-computed BFS set, isolated vertex, 200k-node DFS)
 .\build\test_heap.exe          # 6/6 checks (incl. hand-computed Top-5)
-.\build\test_loader.exe        # 7/7 checks (incl. real dataset counts)
+.\build\test_loader.exe        # 8/8 checks (incl. real dataset counts and the match list)
 .\build\test_edge_cases.exe    # the 5 required edge cases (handout §9), end-to-end
 .\build\integration_test.exe   # End-to-end checks against data/ and expected_answers.txt
 ```
@@ -151,7 +153,7 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 2. Look up player by ID (`HashTable` vs `LinkedList` pointer check)
 3. Forced hash collision demo (`HashTable(tableSize = 3)`, prints each bucket)
 4. Reachable players from a starting ID (BFS order + DFS order)
-5. Shortest chain between two player IDs (`Graph::shortestChain`, BFS parent pointers)
+5. Shortest chain between two player IDs (`Graph::shortestChain`, BFS parent pointers), naming the match behind each link
 6. Top-`K` most-capped ODI players (`MaxHeap::topK`)
 7. Validation demo (`data/fixtures/bad_records` & `bad_edges`)
 8. Run full 5-minute demo
@@ -162,10 +164,10 @@ make bench       # -O2 build (no sanitizers) -> ./build/generate_data & ./build/
 | Step | Shows | Role |
 |---|---|---|
 | 1 | Load `players.csv` + `edges.csv`, then `bad_records` / `bad_edges`; each rejection is reported | 2 |
-| 2 | The list holds all 39 players; a lookup by ID through the hash returns the same node as the list | 1, 2 |
+| 2 | The list holds all 60 players; a lookup by ID through the hash returns the same node as the list | 1, 2 |
 | 3 | Forced collision in `HashTable(3)`: IDs 1, 4, 7, 10 in bucket 1, all retrievable | 2 |
 | 4 | Top-5 most-capped players | 3 |
-| 5 | BFS reachable set from Babar Azam (7), shortest chain 7 → 35, and 7 → 37 unreachable | 4 |
+| 5 | BFS reachable set from Babar Azam (7), shortest chains 7 → 35 and 7 → 54 with the match behind each link, and 7 → 37 unreachable | 4 |
 | 6 | Test suite under the sanitizer build: `powershell -ExecutionPolicy Bypass -File scripts/verify.ps1 -Sanitize -SkipDemo` | 5 |
 
 Steps 1–5 are `cricket.exe --demo` (or menu option 8).
@@ -193,8 +195,9 @@ Cricket-Network-DSA/
 ├── Makefile                        # Linux/WSL build, sanitizer tests, stl-check, bench
 ├── README.md                       # Project guide and coding conventions
 ├── data/
-│   ├── players.csv                 # 39 real cricketers (columns follow src/record.h)
-│   ├── edges.csv                   # 235 undirected match edges (source_id,target_id)
+│   ├── players.csv                 # 60 real cricketers (columns follow src/record.h)
+│   ├── edges.csv                   # 429 undirected match edges (source_id,target_id)
+│   ├── matches.csv                 # 7 real matches and who played in them (explains each link)
 │   └── fixtures/                   # 5 synthetic test sets (empty, single, triangle, bad_records, bad_edges)
 ├── docs/
 │   ├── CHECKLIST.md                # Requirement & submission status tracker
@@ -210,6 +213,7 @@ Cricket-Network-DSA/
 │   ├── HashTable.h / .cpp          # Component 2: separate-chaining Node* index
 │   ├── Queue.h / .cpp              # Hand-built linked queue for BFS
 │   ├── Graph.h / .cpp              # Component 3: adjacency list + BFS/DFS/shortestChain
+│   ├── MatchList.h / .cpp          # Hand-built list of matches: which match links two players
 │   ├── MaxHeap.h / .cpp            # Component 4 (Track A): bottom-up max-heap of Node*
 │   └── main.cpp                    # CLI menu & --demo driver
 ├── tests/
@@ -219,7 +223,7 @@ Cricket-Network-DSA/
 │   ├── test_queue.cpp              # 4 unit tests
 │   ├── test_graph.cpp              # 9 unit tests (incl. hand-computed BFS, isolated vertex, 200k-node DFS)
 │   ├── test_heap.cpp               # 6 unit tests (incl. hand Top-5, tie-break, non-destructive topK)
-│   ├── test_loader.cpp             # 7 tests: fixtures, real dataset counts, malformed/BOM/quoted CSV
+│   ├── test_loader.cpp             # 8 tests: fixtures, real dataset counts, match list, malformed/BOM/quoted CSV
 │   ├── test_edge_cases.cpp         # the 5 required §9 edge cases across all components
 │   └── integration_test.cpp        # End-to-end verification on real dataset
 └── tools/

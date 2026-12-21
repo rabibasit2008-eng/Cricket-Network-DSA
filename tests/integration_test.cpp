@@ -11,22 +11,22 @@ int main() {
     HashTable hash(79);
     LoadReport pRep;
     CHECK(loadPlayers("data/players.csv", list, &hash, pRep));
-    CHECK(pRep.loaded == 39);
+    CHECK(pRep.loaded == 60);
     CHECK(pRep.rejectedDuplicateId == 0);
-    CHECK(list.size() == 39);
-    CHECK(hash.size() == 39);
+    CHECK(list.size() == 60);
+    CHECK(hash.size() == 60);
 
     Graph graph(list.size());
     LoadReport eRep;
     CHECK(loadEdges("data/edges.csv", list, graph, eRep));
-    CHECK(eRep.loaded == 235);
+    CHECK(eRep.loaded == 429);
     CHECK(eRep.rejectedUnknownId == 0);
     CHECK(eRep.rejectedSelfLoop == 0);
     CHECK(eRep.skippedRepeatedEdge == 0);
 
     // 1. Confirm hash finds every record in list with identical pointer and data
-    Node* byIndex[39];
-    for (int i = 0; i < 39; ++i) {
+    Node* byIndex[60];
+    for (int i = 0; i < 60; ++i) {
         byIndex[i] = nullptr;
     }
     for (Node* cur = list.first(); cur != nullptr; cur = cur->next) {
@@ -49,30 +49,31 @@ int main() {
         CHECK(top5[i]->rec.id == expectedTop5Ids[i]);
     }
 
-    // 3. BFS reachable set from player 7 (Babar Azam): 36 players (ids 1..36), 37..39 unreachable
+    // 3. BFS reachable set from player 7 (Babar Azam): 57 players
+    //    (ids 1..36 and 40..60), 37..39 unreachable
     Node* babar = hash.find(7);
     CHECK(babar != nullptr);
-    int order[39];
+    int order[60];
     int reached = graph.bfs(babar->index, order);
-    CHECK(reached == 36);
+    CHECK(reached == 57);
 
-    bool reachedId[40];
-    for (int i = 0; i < 40; ++i) {
+    bool reachedId[61];
+    for (int i = 0; i < 61; ++i) {
         reachedId[i] = false;
     }
     for (int i = 0; i < reached; ++i) {
         int id = byIndex[order[i]]->rec.id;
-        CHECK(id >= 1 && id <= 36);
+        CHECK(id >= 1 && id <= 60);
         CHECK(!reachedId[id]);
         reachedId[id] = true;
     }
-    for (int id = 1; id <= 36; ++id) {
-        CHECK(reachedId[id]);
+    for (int id = 1; id <= 60; ++id) {
+        bool isolated = (id >= 37 && id <= 39);
+        CHECK(reachedId[id] == !isolated);
     }
-    CHECK(!reachedId[37] && !reachedId[38] && !reachedId[39]);
 
     // DFS visits the exact same connected component
-    CHECK(graph.dfs(babar->index, order) == 36);
+    CHECK(graph.dfs(babar->index, order) == 57);
 
     // Isolated real players reach only themselves (plan T10 on the real data)
     for (int id = 37; id <= 39; ++id) {
@@ -84,7 +85,7 @@ int main() {
     // 4. Shortest chain: Babar Azam (7) to Kane Williamson (35) = 5 links (6 nodes)
     Node* kane = hash.find(35);
     CHECK(kane != nullptr);
-    int path[39];
+    int path[60];
     int pathLen = graph.shortestChain(babar->index, kane->index, path);
     CHECK(pathLen == 6);
     CHECK(byIndex[path[0]]->rec.id == 7);
@@ -92,6 +93,26 @@ int main() {
     for (int i = 0; i + 1 < pathLen; ++i) {
         CHECK(graph.hasEdge(path[i], path[i + 1]));
     }
+
+    // Babar Azam (7) to AB de Villiers (54) = 6 links (7 nodes)
+    Node* abd = hash.find(54);
+    CHECK(abd != nullptr);
+    CHECK(graph.shortestChain(babar->index, abd->index, path) == 7);
+
+    // 5. matches.csv explains the graph exactly: two players share an edge if and
+    //    only if some listed match has both of them.
+    MatchList matches;
+    LoadReport mRep;
+    CHECK(loadMatches("data/matches.csv", hash, matches, mRep));
+    CHECK(mRep.loaded == 7 && mRep.totalRejected() == 0);
+    for (int i = 0; i < 60; ++i) {
+        for (int j = i + 1; j < 60; ++j) {
+            const Match* m = matches.findShared(byIndex[i]->rec.id, byIndex[j]->rec.id);
+            CHECK(graph.hasEdge(i, j) == (m != nullptr));
+        }
+    }
+    CHECK(matches.findShared(7, 1)->title == "India vs Pakistan - Champions Trophy");
+    CHECK(matches.findShared(52, 54)->date == "24 Mar 2015");
 
     // Unreachable check: Babar Azam (7) to Wasim Akram (37)
     Node* wasim = hash.find(37);

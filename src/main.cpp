@@ -169,7 +169,28 @@ void runReachability(const HashTable& hash, const Graph& g, Node** byIndex, int 
     delete[] order;
 }
 
-void runShortestChain(const HashTable& hash, const Graph& g, Node** byIndex, int fromId, int toId) {
+// Says which match links two neighbours on the chain (and how many others do too).
+void printLink(const MatchList& matches, const Record& a, const Record& b) {
+    std::cout << "    " << a.name << " + " << b.name << ": ";
+    const Match* m = matches.findShared(a.id, b.id);
+    if (m == nullptr) {
+        std::cout << "(no match listed for this edge)\n";
+        return;
+    }
+    std::cout << m->title << " (" << m->date << ", " << m->venue << ")";
+    int more = 0;
+    for (const Match* x = matches.findShared(a.id, b.id, m); x != nullptr;
+         x = matches.findShared(a.id, b.id, x)) {
+        ++more;
+    }
+    if (more > 0) {
+        std::cout << " and " << more << " more";
+    }
+    std::cout << "\n";
+}
+
+void runShortestChain(const HashTable& hash, const Graph& g, const MatchList& matches,
+                      Node** byIndex, int fromId, int toId) {
     Node* fromNode = hash.find(fromId);
     Node* toNode = hash.find(toId);
     if (fromNode == nullptr || toNode == nullptr) {
@@ -194,6 +215,12 @@ void runShortestChain(const HashTable& hash, const Graph& g, Node** byIndex, int
             }
         }
         std::cout << "\n";
+        if (len > 1 && matches.size() > 0) {
+            std::cout << "  Linked by:\n";
+            for (int i = 0; i + 1 < len; ++i) {
+                printLink(matches, byIndex[path[i]]->rec, byIndex[path[i + 1]]->rec);
+            }
+        }
     }
     delete[] path;
 }
@@ -257,7 +284,8 @@ void runValidationDemo() {
               << ", rejectedMalformed=" << eRep.rejectedMalformed << "\n";
 }
 
-void runFullDemo(const LinkedList& list, const HashTable& hash, const Graph& g, Node** byIndex) {
+void runFullDemo(const LinkedList& list, const HashTable& hash, const Graph& g,
+                 const MatchList& matches, Node** byIndex) {
     std::cout << "=== Six Degrees of Cricket: 5-Minute Demo ===\n";
     runValidationDemo();
     runListAll(list);
@@ -265,13 +293,16 @@ void runFullDemo(const LinkedList& list, const HashTable& hash, const Graph& g, 
     runForcedCollisionDemo(list);
     runTopK(list, 5);
     runReachability(hash, g, byIndex, 7);
-    runShortestChain(hash, g, byIndex, 7, 35);
-    runShortestChain(hash, g, byIndex, 7, 37);
+    runShortestChain(hash, g, matches, byIndex, 7, 35);
+    runShortestChain(hash, g, matches, byIndex, 7, 54);
+    runShortestChain(hash, g, matches, byIndex, 7, 37);
 }
 
 void printUsage(const char* prog) {
-    std::cout << "Usage: " << prog << " [--demo] [--players FILE] [--edges FILE]\n"
-              << "  Default files: data/players.csv and data/edges.csv (run from the repo root).\n";
+    std::cout << "Usage: " << prog << " [--demo] [--players FILE] [--edges FILE] [--matches FILE]\n"
+              << "  Default files: data/players.csv, data/edges.csv and data/matches.csv\n"
+              << "  (run from the repo root). With custom players/edges, matches are only\n"
+              << "  loaded if you pass --matches.\n";
 }
 
 }  // namespace
@@ -279,19 +310,28 @@ void printUsage(const char* prog) {
 int main(int argc, char** argv) {
     std::string playersPath = "data/players.csv";
     std::string edgesPath = "data/edges.csv";
+    std::string matchesPath = "data/matches.csv";
+    bool customData = false;
+    bool customMatches = false;
     bool demoMode = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--demo") {
             demoMode = true;
-        } else if (arg == "--players" || arg == "--edges") {
+        } else if (arg == "--players" || arg == "--edges" || arg == "--matches") {
             if (i + 1 >= argc) {
                 std::cerr << "Error: " << arg << " needs a file path.\n";
                 printUsage(argv[0]);
                 return 2;
             }
-            (arg == "--players" ? playersPath : edgesPath) = argv[++i];
+            if (arg == "--matches") {
+                matchesPath = argv[++i];
+                customMatches = true;
+            } else {
+                (arg == "--players" ? playersPath : edgesPath) = argv[++i];
+                customData = true;
+            }
         } else if (arg == "--help" || arg == "-h") {
             printUsage(argv[0]);
             return 0;
@@ -318,7 +358,20 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    // Matches only explain the chain, so a missing default file is not fatal.
+    MatchList matches;
+    LoadReport mRep;
+    if (customMatches || !customData) {
+        if (!loadMatches(matchesPath, hash, matches, mRep) && customMatches) {
+            return 1;
+        }
+    }
+
     printLoadSummary(pRep, eRep);
+    if (matches.size() > 0 || mRep.totalRejected() > 0) {
+        std::cout << "Loaded " << mRep.loaded << " matches (" << mRep.totalRejected()
+                  << " rejected).\n";
+    }
     int n = list.size();
     Node** byIndex = (n > 0) ? new Node*[n] : nullptr;
     if (n > 0) {
@@ -326,7 +379,7 @@ int main(int argc, char** argv) {
     }
 
     if (demoMode) {
-        runFullDemo(list, hash, graph, byIndex);
+        runFullDemo(list, hash, graph, matches, byIndex);
         delete[] byIndex;
         return 0;
     }
@@ -337,7 +390,7 @@ int main(int argc, char** argv) {
                   << "2. Look up player by ID (HashTable vs LinkedList)\n"
                   << "3. Forced hash collision demo\n"
                   << "4. Reachable players (BFS & DFS)\n"
-                  << "5. Shortest chain between two players\n"
+                  << "5. Shortest chain between two players (with the matches that link them)\n"
                   << "6. Top-K most-capped ODI players (MaxHeap)\n"
                   << "7. Validation demo (bad_records & bad_edges)\n"
                   << "8. Run full 5-minute demo\n"
@@ -368,7 +421,7 @@ int main(int argc, char** argv) {
         } else if (choice == 5) {
             int ids[2] = {0, 0};
             if (ask("Enter source player ID and target player ID: ", ids, 2)) {
-                runShortestChain(hash, graph, byIndex, ids[0], ids[1]);
+                runShortestChain(hash, graph, matches, byIndex, ids[0], ids[1]);
             }
         } else if (choice == 6) {
             int k = 5;
@@ -378,7 +431,7 @@ int main(int argc, char** argv) {
         } else if (choice == 7) {
             runValidationDemo();
         } else if (choice == 8) {
-            runFullDemo(list, hash, graph, byIndex);
+            runFullDemo(list, hash, graph, matches, byIndex);
         } else {
             std::cout << "Unknown option.\n";
         }

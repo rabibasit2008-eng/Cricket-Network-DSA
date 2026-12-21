@@ -38,7 +38,8 @@ try {
         "src/Queue.cpp",
         "src/Graph.cpp",
         "src/MaxHeap.cpp",
-        "src/CSVLoader.cpp"
+        "src/CSVLoader.cpp",
+        "src/MatchList.cpp"
     )
 
     Write-Host "`n== Building cricket.exe" -ForegroundColor Cyan
@@ -52,7 +53,7 @@ try {
         @{ Name = "test_queue";       Src = "tests/test_queue.cpp";       Deps = @("src/Queue.cpp") },
         @{ Name = "test_graph";       Src = "tests/test_graph.cpp";       Deps = @("src/Queue.cpp", "src/Graph.cpp") },
         @{ Name = "test_heap";        Src = "tests/test_heap.cpp";        Deps = @("src/LinkedList.cpp", "src/MaxHeap.cpp") },
-        @{ Name = "test_loader";      Src = "tests/test_loader.cpp";      Deps = @("src/LinkedList.cpp", "src/HashTable.cpp", "src/Queue.cpp", "src/Graph.cpp", "src/CSVLoader.cpp") },
+        @{ Name = "test_loader";      Src = "tests/test_loader.cpp";      Deps = @("src/LinkedList.cpp", "src/HashTable.cpp", "src/Queue.cpp", "src/Graph.cpp", "src/CSVLoader.cpp", "src/MatchList.cpp") },
         @{ Name = "test_edge_cases";  Src = "tests/test_edge_cases.cpp";  Deps = $lib },
         @{ Name = "integration_test"; Src = "tests/integration_test.cpp"; Deps = $lib }
     )

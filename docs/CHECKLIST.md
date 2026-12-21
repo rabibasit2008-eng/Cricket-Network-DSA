@@ -28,8 +28,8 @@ make all && make bench && ./build/benchmark
 | 4 | Duplicate record ID rejected and reported on load | Done | `loadPlayers` (stderr message + `rejectedDuplicateId`), `bad_records` fixture, `test_loader`, `test_edge_cases`, demo |
 | 5 | Edge to unknown ID rejected and reported on load | Done | `loadEdges` (stderr message + `rejectedUnknownId`), `bad_edges` fixture, `test_loader`, `test_edge_cases`, demo |
 | 6 | Forced hash collision handled and shown | Done | `test_hashtable` (`M = 3`, IDs 1, 4, 7), `test_edge_cases` (real players 1, 4, 7, 10), CLI option 3 / `--demo` |
-| 7 | Hash lookup and list traversal return identical data | Done | `integration_test` (all 39 records, pointer and data equality), CLI options 1–2 / `--demo` |
-| 8 | BFS/DFS reachable set matches hand computation | Done | `docs/expected_answers.txt` → `integration_test` (IDs 1–36 from ID 7; 37–39 unreachable) |
+| 7 | Hash lookup and list traversal return identical data | Done | `integration_test` (all 60 records, pointer and data equality), CLI options 1–2 / `--demo` |
+| 8 | BFS/DFS reachable set matches hand computation | Done | `docs/expected_answers.txt` → `integration_test` (IDs 1–36 and 40–60 from ID 7; 37–39 unreachable) |
 | 9 | Smart feature output matches hand computation | Done | `docs/expected_answers.txt` → `integration_test` (Top-5 = 22, 25, 24, 37, 23), `test_heap` |
 | 10 | Complexity table (O / Ω / Θ with justification) for all 4 components | Done | Report §3.1–3.4 |
 | 11 | Exactly one timing comparison, 4–5 sizes | Done | `tools/benchmark.cpp`, report §4 (N = 1,000 … 16,000) |
@@ -47,7 +47,7 @@ make all && make bench && ./build/benchmark
 
 | Requirement | Where |
 |---|---|
-| ≥ 3 unit tests per component (≥ 12) | C1: `test_linkedlist` 4 (+ `test_loader` 7) · C2: `test_hashtable` 6 · C3: `test_queue` 4 + `test_graph` 9 · C4: `test_heap` 6 (includes plan T1–T17) |
+| ≥ 3 unit tests per component (≥ 12) | C1: `test_linkedlist` 4 (+ `test_loader` 8) · C2: `test_hashtable` 6 · C3: `test_queue` 4 + `test_graph` 9 · C4: `test_heap` 6 (includes plan T1–T17) |
 | Edge case: empty dataset | `test_edge_cases::testEmptyDataset` (loader, list, hash, graph, heap) |
 | Edge case: single record | `test_edge_cases::testSingleRecord` |
 | Edge case: duplicate-ID insert rejected | `test_edge_cases::testDuplicateIdRejected` (on load and directly on the hash) |
